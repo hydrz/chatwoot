@@ -16,9 +16,19 @@ class MessageTemplates::HookExecutionService
   delegate :contact, to: :conversation
 
   def trigger_templates
+    return trigger_captain_response if should_trigger_captain_response?
+
     ::MessageTemplates::Template::OutOfOffice.new(conversation: conversation).perform if should_send_out_of_office_message?
     ::MessageTemplates::Template::Greeting.new(conversation: conversation).perform if should_send_greeting?
     ::MessageTemplates::Template::EmailCollect.new(conversation: conversation).perform if inbox.enable_email_collect && should_send_email_collect?
+  end
+
+  def should_trigger_captain_response?
+    message.incoming? && conversation.pending? && inbox.captain_active?
+  end
+
+  def trigger_captain_response
+    Captain::Conversation::ResponseSchedulerService.new(message: message).perform
   end
 
   def should_send_out_of_office_message?

@@ -490,7 +490,7 @@ class Message < ApplicationRecord
   end
 
   def captain_pending_conversation?
-    false
+    conversation.pending? && conversation.inbox.captain_active?
   end
 
   def reopen_resolved_conversation

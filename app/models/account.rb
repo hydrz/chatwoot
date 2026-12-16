@@ -33,6 +33,8 @@ class Account < ApplicationRecord
   include AccountEmailRateLimitable
   include AccountSettingsSchema
 
+  CAPTAIN_RESPONSES_USAGE_KEY = 'captain_responses_usage'.freeze
+
   DEFAULT_QUERY_SETTING = {
     flag_query_mode: :bit_operator,
     check_for_column: false
@@ -74,6 +76,8 @@ class Account < ApplicationRecord
   has_many :macros, dependent: :destroy_async
   has_many :campaigns, dependent: :destroy_async
   has_many :canned_responses, dependent: :destroy_async
+  has_many :captain_assistants, class_name: 'Captain::Assistant', dependent: :destroy_async
+  has_many :captain_assistant_responses, class_name: 'Captain::AssistantResponse', dependent: :destroy_async
   has_many :categories, dependent: :destroy_async, class_name: '::Category'
   has_many :contacts, dependent: :destroy_async
   has_many :companies, dependent: :destroy_async
@@ -122,6 +126,20 @@ class Account < ApplicationRecord
   after_update_commit :clear_unread_conversation_counts_cache, if: :saved_change_to_feature_conversation_unread_counts?
   after_update :resume_delayed_automations, if: -> { saved_change_to_feature_delayed_automations? && feature_delayed_automations? }
   after_destroy :remove_account_sequences
+
+  def feature_enabled?(name)
+    return true if name.to_s == 'captain_integration' && self_hosted_captain_integration_enabled?
+
+    super
+  end
+
+  def increment_captain_response_usage
+    with_lock do
+      attributes = custom_attributes || {}
+      usage = attributes[CAPTAIN_RESPONSES_USAGE_KEY].to_i + 1
+      update!(custom_attributes: attributes.merge(CAPTAIN_RESPONSES_USAGE_KEY => usage))
+    end
+  end
 
   def agents
     users.where(account_users: { role: :agent })
@@ -198,6 +216,13 @@ class Account < ApplicationRecord
   end
 
   private
+
+  def self_hosted_captain_integration_enabled?
+    return false if ChatwootApp.chatwoot_cloud?
+
+    config = InstallationConfig.find_by(name: 'CAPTAIN_INTEGRATION_ENABLED')
+    config.blank? || ActiveModel::Type::Boolean.new.cast(config.value)
+  end
 
   def notify_creation
     Rails.configuration.dispatcher.dispatch(ACCOUNT_CREATED, Time.zone.now, account: self)

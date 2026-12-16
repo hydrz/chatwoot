@@ -233,6 +233,12 @@
   display_title: 'Embedding Model (optional)'
   description: 'The embedding model configured for use in Captain AI. Default: text-embedding-3-small'
   locked: false
+- name: CAPTAIN_INTEGRATION_ENABLED
+  display_title: 'Enable Captain Integration'
+  description: 'Enables the Captain knowledge base feature for self-hosted installations. Default: true'
+  value: true
+  locked: false
+  type: boolean
 - name: CAPTAIN_OPENROUTER_API_KEY
   display_title: 'OpenRouter API Key'
   description: 'The OpenRouter API key used by Captain Classifier and conversation monitors.'
