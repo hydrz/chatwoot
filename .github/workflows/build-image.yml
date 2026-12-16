@@ -1,0 +1,64 @@
+name: Build Chatwoot image (GHCR)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'docker/**'
+      - 'app/**'
+      - 'config/**'
+      - 'lib/**'
+      - 'Gemfile*'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/build-image.yml'
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Strip enterprise code (CE build, same as upstream publish)
+        run: |
+          rm -rf enterprise
+          rm -rf spec/enterprise
+
+      - name: Set Chatwoot edition
+        run: |
+          echo -en '\nENV CW_EDITION="ce"' >> docker/Dockerfile
+
+      - name: Read version
+        run: |
+          echo "CW_VERSION=$(cat VERSION_CW)" >> $GITHUB_ENV
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ghcr.io/hydrz/chatwoot:latest
+            ghcr.io/hydrz/chatwoot:v${{ env.CW_VERSION }}
+            ghcr.io/hydrz/chatwoot:sha-${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
