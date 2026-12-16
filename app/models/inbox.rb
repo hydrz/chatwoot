@@ -46,13 +46,12 @@ class Inbox < ApplicationRecord
   include AccountCacheRevalidator
   include InboxAgentAvailability
   include InboxBrandedEmailLayoutable
-  include InboxBotStatus
+  include InboxCaptain
   include InboxCsat
   include InboxPortalPasswordProtection
 
   # Not allowing characters:
-  validates :name, presence: true
-  validates :account_id, presence: true
+  validates :name, :account_id, presence: true
   validates :timezone, inclusion: { in: TZInfo::Timezone.all_identifiers }
   validates :out_of_office_message, length: { maximum: Limits::OUT_OF_OFFICE_MESSAGE_MAX_LENGTH }
   validates :greeting_message, length: { maximum: Limits::GREETING_MESSAGE_MAX_LENGTH }
