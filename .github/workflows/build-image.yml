@@ -39,6 +39,14 @@ jobs:
         run: |
           echo "CW_VERSION=$(cat VERSION_CW)" >> $GITHUB_ENV
 
+      # GitHub-hosted runners ship a Docker Hub login that Docker Hub
+      # currently rejects ("authentication required - incorrect username
+      # or password"), which fails every Docker Hub pull, including the
+      # BuildKit image setup-buildx boots. All images used here are
+      # public, so drop the preinstalled login and pull anonymously.
+      - name: Log out of Docker Hub (runner login is rejected by Docker Hub)
+        run: docker logout || true
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
