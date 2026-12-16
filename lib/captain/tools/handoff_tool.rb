@@ -18,6 +18,10 @@ class Captain::Tools::HandoffTool < RubyLLM::Tool
 
   def execute(reason: nil)
     result = nil
+    # Callers may hand us a conversation object with unsaved in-memory
+    # changes (e.g. a display_id assigned locally); with_lock cannot run
+    # on a dirty record, so resync with the persisted state first.
+    @conversation.reload if @conversation.changed?
     @conversation.with_lock do
       if @conversation.pending?
         create_note(reason)

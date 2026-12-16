@@ -60,7 +60,7 @@ class Account < ApplicationRecord
   store_accessor :settings, :captain_models, :captain_features, :captain_auto_resolve_mode
   store_accessor :settings, :reporting_timezone
   store_accessor :settings, :keep_pending_on_bot_failure, :copilot_classic_layout, :enforce_mfa
-  include AccountCaptainAutoResolve, AccountCaptainKnowledgeBase
+  include AccountCaptain
 
   has_many :account_users, dependent: :destroy_async
   has_many :agent_bot_inboxes, dependent: :destroy_async
