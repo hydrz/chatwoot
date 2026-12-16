@@ -9,7 +9,7 @@ class Captain::Assistant < ApplicationRecord
 
   belongs_to :account
   has_many :assistant_responses, class_name: 'Captain::AssistantResponse', dependent: :destroy_async
-  has_many :captain_inboxes, class_name: 'CaptainInbox', foreign_key: :captain_assistant_id, dependent: :destroy_async
+  has_many :captain_inboxes, class_name: 'CaptainInbox', foreign_key: :captain_assistant_id, inverse_of: :captain_assistant, dependent: :destroy_async
   has_many :inboxes, through: :captain_inboxes
 
   validates :name, presence: true

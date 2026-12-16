@@ -1,5 +1,5 @@
 class Captain::Llm::EmbeddingService
-  DEFAULT_EMBEDDING_MODEL = 'text-embedding-3-small'
+  DEFAULT_EMBEDDING_MODEL = 'text-embedding-3-small'.freeze
 
   class EmbeddingsError < StandardError; end
 

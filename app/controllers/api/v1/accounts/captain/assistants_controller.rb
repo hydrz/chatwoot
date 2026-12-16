@@ -42,10 +42,11 @@ class Api::V1::Accounts::Captain::AssistantsController < Api::V1::Accounts::Base
   end
 
   def approved_response_counts(assistants)
-    Captain::AssistantResponse.approved
-                             .where(assistant_id: assistants.map(&:id))
-                             .group(:assistant_id)
-                             .count
+    Captain::AssistantResponse
+      .approved
+      .where(assistant_id: assistants.map(&:id))
+      .group(:assistant_id)
+      .count
   end
 
   def index_fields(assistant, counts)

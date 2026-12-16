@@ -29,11 +29,8 @@ class Api::V1::Accounts::Captain::AssistantResponsesController < Api::V1::Accoun
   end
 
   def update
-    attrs = response_params.except(:assistant_id)
-    if response_params.key?(:assistant_id)
-      @response.assistant = Current.account.captain_assistants.find_by(id: response_params[:assistant_id])
-    end
-    @response.update!(attrs)
+    @response.assistant = assistant_from_params if response_params.key?(:assistant_id)
+    @response.update!(response_params.except(:assistant_id))
     render json: response_payload(@response)
   end
 
@@ -51,14 +48,26 @@ class Api::V1::Accounts::Captain::AssistantResponsesController < Api::V1::Accoun
   def filtered_responses
     scope = current_account_responses
     scope = scope.where(assistant_id: params[:assistant_id]) if params[:assistant_id].present?
-    if params[:status].present?
-      return scope.none unless Captain::AssistantResponse.statuses.key?(params[:status].to_s)
-
-      scope = scope.where(status: params[:status])
-    end
+    scope = filter_by_status(scope)
     scope = scope.matching(params[:search]) if params[:search].present?
-    scope = scope.where(documentable_id: params[:document_id], documentable_type: 'Captain::Document') if params[:document_id].present?
-    scope
+    filter_by_document(scope)
+  end
+
+  def filter_by_status(scope)
+    return scope if params[:status].blank?
+    return scope.none unless Captain::AssistantResponse.statuses.key?(params[:status].to_s)
+
+    scope.where(status: params[:status])
+  end
+
+  def filter_by_document(scope)
+    return scope if params[:document_id].blank?
+
+    scope.where(documentable_id: params[:document_id], documentable_type: 'Captain::Document')
+  end
+
+  def assistant_from_params
+    Current.account.captain_assistants.find_by(id: response_params[:assistant_id])
   end
 
   def set_response

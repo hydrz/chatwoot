@@ -47,6 +47,7 @@ class Inbox < ApplicationRecord
   include InboxAgentAvailability
   include InboxBrandedEmailLayoutable
   include InboxBotStatus
+  include InboxCaptainBinding
   include InboxCsat
   include InboxPortalPasswordProtection
 
@@ -79,8 +80,6 @@ class Inbox < ApplicationRecord
   has_one :assignment_policy, through: :inbox_assignment_policy
   has_one :agent_bot_inbox, dependent: :destroy_async
   has_one :agent_bot, through: :agent_bot_inbox
-  has_one :captain_inbox, dependent: :destroy, class_name: 'CaptainInbox'
-  has_one :captain_assistant, through: :captain_inbox, class_name: 'Captain::Assistant'
   has_many :webhooks, dependent: :destroy_async
   has_many :hooks, dependent: :destroy_async, class_name: 'Integrations::Hook'
 
@@ -98,14 +97,6 @@ class Inbox < ApplicationRecord
   # Adds multiple members to the inbox
   # @param user_ids [Array<Integer>] Array of user IDs to add as members
   # @return [void]
-  def active_bot?
-    super || captain_active?
-  end
-
-  def captain_active?
-    captain_inbox.present? && captain_assistant.present?
-  end
-
   def add_members(user_ids)
     created_members = inbox_members.create!(user_ids.map { |user_id| { user_id: user_id } })
     update_account_cache if created_members.any?

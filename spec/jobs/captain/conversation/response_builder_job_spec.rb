@@ -26,7 +26,6 @@ RSpec.describe Captain::Conversation::ResponseBuilderJob, type: :job do
 
     it 'discards the turn when the conversation is no longer pending' do
       conversation.update!(status: :open)
-      runner = instance_double(Captain::Assistant::AgentRunnerService)
       expect(Captain::Assistant::AgentRunnerService).not_to receive(:new)
 
       described_class.perform_now(conversation, assistant, incoming_message.id)
