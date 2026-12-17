@@ -147,16 +147,23 @@ class Captain::Assistant::ConversationFaqService
   def normalize_candidate(item)
     return unless item.is_a?(Hash)
 
-    question = item['question'] || item[:question]
-    answer = item['answer'] || item[:answer]
-    language = item['language'] || item[:language]
+    question = candidate_field(item, :question)
+    answer = candidate_field(item, :answer)
     return if question.blank? || answer.blank?
 
     {
       question: question.to_s.strip,
       answer: answer.to_s.strip,
-      language: language.to_s.strip.presence || DEFAULT_LANGUAGE
+      language: normalize_language(candidate_field(item, :language))
     }
+  end
+
+  def candidate_field(item, key)
+    item[key.to_s] || item[key]
+  end
+
+  def normalize_language(language)
+    language.to_s.strip.presence || DEFAULT_LANGUAGE
   end
 
   def match_candidate(candidate)

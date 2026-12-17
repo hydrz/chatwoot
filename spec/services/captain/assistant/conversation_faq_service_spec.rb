@@ -29,11 +29,11 @@ RSpec.describe Captain::Assistant::ConversationFaqService, type: :service do
 
   def stub_generation(matching_same: true)
     fake_chat.on_ask = lambda do |chat, _prompt|
-      if chat.instructions.include?('strict JSON array')
-        chat.reply_content = [candidate].to_json
-      else
-        chat.reply_content = { same: matching_same }.to_json
-      end
+      chat.reply_content = if chat.instructions.include?('strict JSON array')
+                             [candidate].to_json
+                           else
+                             { same: matching_same }.to_json
+                           end
     end
   end
 
@@ -110,7 +110,7 @@ RSpec.describe Captain::Assistant::ConversationFaqService, type: :service do
         result = nil
         expect do
           result = described_class.new(conversation: conversation).perform
-        end.to change(Captain::FaqSuggestion, :count).by(0).and change(Captain::FaqObservation, :count).by(1)
+        end.to not_change(Captain::FaqSuggestion, :count).and change(Captain::FaqObservation, :count).by(1)
 
         expect(result).to eq(created: 0, attached: 1, discarded: 0)
         expect(existing_suggestion.reload.source_count).to eq(2)
@@ -159,7 +159,7 @@ RSpec.describe Captain::Assistant::ConversationFaqService, type: :service do
         result = nil
         expect do
           result = described_class.new(conversation: conversation).perform
-        end.to change(Captain::FaqSuggestion, :count).by(0).and change(Captain::FaqObservation, :count).by(1)
+        end.to not_change(Captain::FaqSuggestion, :count).and change(Captain::FaqObservation, :count).by(1)
 
         observation = Captain::FaqObservation.last
         expect(result).to eq(created: 0, attached: 0, discarded: 1)
@@ -179,7 +179,7 @@ RSpec.describe Captain::Assistant::ConversationFaqService, type: :service do
         result = nil
         expect do
           result = described_class.new(conversation: conversation).perform
-        end.to change(Captain::FaqSuggestion, :count).by(0).and change(Captain::FaqObservation, :count).by(1)
+        end.to not_change(Captain::FaqSuggestion, :count).and change(Captain::FaqObservation, :count).by(1)
 
         observation = Captain::FaqObservation.last
         expect(result).to eq(created: 0, attached: 0, discarded: 1)

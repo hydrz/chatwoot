@@ -3,8 +3,7 @@ class Captain::FaqSuggestion < ApplicationRecord
 
   belongs_to :account
   belongs_to :assistant, class_name: 'Captain::Assistant'
-  has_many :faq_observations, class_name: 'Captain::FaqObservation', foreign_key: :faq_suggestion_id,
-                              inverse_of: :faq_suggestion, dependent: :destroy
+  has_many :faq_observations, class_name: 'Captain::FaqObservation', inverse_of: :faq_suggestion, dependent: :destroy
 
   has_neighbors :embedding
 

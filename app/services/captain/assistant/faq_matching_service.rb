@@ -120,7 +120,7 @@ class Captain::Assistant::FaqMatchingService
     Captain::FaqObservation.transaction do
       unless observation_exists?(suggestion)
         create_observation!(suggestion, :attached)
-        suggestion.increment!(:source_count)
+        suggestion.update!(source_count: suggestion.source_count + 1)
         attached = true
       end
     end

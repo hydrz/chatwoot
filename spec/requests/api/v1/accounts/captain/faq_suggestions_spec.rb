@@ -27,10 +27,12 @@ RSpec.describe 'Api::V1::Accounts::Captain::FaqSuggestions', type: :request do
       create(:captain_faq_suggestion, assistant: assistant, account: account, status: :dismissed,
                                       source_count: 10, question: 'Dismissed password question?')
     end
-    let!(:other_assistant_suggestion) do
+    let(:other_assistant_suggestion) do
       other_assistant = create(:captain_assistant, account: account)
       create(:captain_faq_suggestion, assistant: other_assistant, account: account, source_count: 5)
     end
+
+    before { other_assistant_suggestion }
 
     it 'returns open suggestions ordered by source_count for an account member' do
       get "/api/v1/accounts/#{account.id}/captain/faq_suggestions",
