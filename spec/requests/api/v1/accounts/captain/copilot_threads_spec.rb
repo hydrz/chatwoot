@@ -57,7 +57,7 @@ RSpec.describe 'Api::V1::Accounts::Captain::CopilotThreads', type: :request do
 
   describe 'POST /api/v1/accounts/{account.id}/captain/copilot_threads/{id}/stop' do
     it 'marks active runs and their messages as stopped and keeps the job from running' do
-      allow(Llm::Config).not_to receive(:with_api_key)
+      expect(Llm::Config).not_to receive(:with_api_key)
       thread = create(:captain_copilot_thread, account: account, user: user, assistant: assistant)
       user_message = thread.messages.create!(account: account, message_type: :user, message: { 'content' => 'Hi', 'status' => 'pending' })
       run = Copilot::Runs::Chat.create!(account: account, user: user, copilot_thread: thread, status: 'queued',

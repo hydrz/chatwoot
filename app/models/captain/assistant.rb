@@ -157,7 +157,11 @@ class Captain::Assistant < ApplicationRecord
     return :invalid unless raw.is_a?(Array)
 
     ids = raw.map { |id| Integer(id, exception: false) }
-    ids.any?(&:nil?) || ids.any? { |id| id <= 0 } ? :invalid : ids
+    invalid_portal_ids?(ids) ? :invalid : ids
+  end
+
+  def invalid_portal_ids?(ids)
+    ids.any?(&:nil?) || ids.any? { |id| id <= 0 }
   end
 
   def config_value(key, default)

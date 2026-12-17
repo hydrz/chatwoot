@@ -4,8 +4,8 @@ RSpec.describe Captain::ArticleSyncJob, type: :job do
   let(:account) { create(:account) }
   let(:author) { create(:user, account: account, role: :administrator) }
   let(:portal) { create(:portal, account: account, custom_domain: 'docs.example.com') }
-  let(:assistant) { create(:captain_assistant, account: account, config: { 'help_center_portal_ids' => [portal.id] }) }
-  let(:unbound_assistant) { create(:captain_assistant, account: account) }
+  let!(:assistant) { create(:captain_assistant, account: account, config: { 'help_center_portal_ids' => [portal.id] }) }
+  let!(:unbound_assistant) { create(:captain_assistant, account: account) }
   let(:fake_chat) { FakeLlmChat.new }
   let(:embedding) { Array.new(1536, 0.25) }
 

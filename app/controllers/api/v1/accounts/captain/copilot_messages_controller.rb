@@ -41,8 +41,13 @@ class Api::V1::Accounts::Captain::CopilotMessagesController < Api::V1::Accounts:
   end
 
   def message_params
-    source = params[:copilot_message].present? ? params.require(:copilot_message) : params
-    source.permit(:assistant_id, :conversation_id, :message, :request_type)
+    permitted = params.permit(:assistant_id, :conversation_id, :message, :request_type)
+    wrapped = params[:copilot_message]
+    return permitted unless wrapped.is_a?(ActionController::Parameters)
+
+    # Rails parameter wrapping only copies model attributes into the wrapper,
+    # so merge it over the top-level params instead of replacing them.
+    permitted.merge(wrapped.permit(:assistant_id, :conversation_id, :message, :request_type))
   end
 
   def extract_message(attrs)
