@@ -3,4 +3,5 @@ module AccountCaptain
 
   include AccountCaptainAutoResolve
   include AccountCaptainKnowledgeBase
+  include AccountCopilot
 end

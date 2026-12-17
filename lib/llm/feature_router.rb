@@ -2,13 +2,15 @@ module Llm::FeatureRouter
   class UnknownFeatureError < StandardError; end
 
   CAPTAIN_V2_ASSISTANT_MODEL = 'gpt-5.2'.freeze
+  FEATURE_ALIASES = { 'copilot' => 'copilot_workflows' }.freeze
 
   class << self
     def resolve(feature:, account: nil)
       feature_key = feature.to_s
-      raise UnknownFeatureError, "Unknown LLM feature: #{feature_key}" unless Llm::Models.feature?(feature_key)
+      routed_key = canonical_feature(feature_key)
+      raise UnknownFeatureError, "Unknown LLM feature: #{feature_key}" unless Llm::Models.feature?(routed_key)
 
-      model, source = model_and_source(account, feature_key)
+      model, source = model_and_source(account, routed_key)
 
       {
         feature: feature_key,
@@ -21,7 +23,8 @@ module Llm::FeatureRouter
     def reasoning_effort(feature:, model:)
       return unless Llm::Models.provider_for(model) == 'openai' && standard_openai_endpoint?
 
-      effort = Llm::Models.features.dig(feature.to_s, 'reasoning_effort') || Llm::Models.model_config(model)&.dig('reasoning_effort')
+      feature_key = canonical_feature(feature)
+      effort = Llm::Models.features.dig(feature_key, 'reasoning_effort') || Llm::Models.model_config(model)&.dig('reasoning_effort')
       effort.to_sym if RubyLLM.models.find(model).reasoning_option_values(:effort).include?(effort)
     end
 
@@ -31,6 +34,10 @@ module Llm::FeatureRouter
     end
 
     private
+
+    def canonical_feature(feature)
+      FEATURE_ALIASES.fetch(feature.to_s, feature.to_s)
+    end
 
     def model_and_source(account, feature_key)
       account_model = account_model_override(account, feature_key)

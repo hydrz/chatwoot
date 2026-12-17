@@ -131,7 +131,23 @@ class ActionCableListener < BaseListener
     broadcast(account, [user.pubsub_token], CONVERSATION_MENTIONED, conversation.push_event_data)
   end
 
+  def copilot_message_created(event)
+    broadcast_copilot_message_event(event, COPILOT_MESSAGE_CREATED)
+  end
+
+  def copilot_message_updated(event)
+    broadcast_copilot_message_event(event, COPILOT_MESSAGE_UPDATED)
+  end
+
   private
+
+  def broadcast_copilot_message_event(event, event_name)
+    message = event.data[:message]
+    return if message.blank?
+
+    tokens = [message.copilot_thread&.user&.pubsub_token].compact
+    broadcast(message.account, tokens, event_name, message.push_event_data)
+  end
 
   def broadcast_to_inbox_members(event, event_name, **metadata)
     conversation, account = extract_conversation_and_account(event)

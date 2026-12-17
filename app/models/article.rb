@@ -39,6 +39,7 @@ class Article < ApplicationRecord
   include LlmFormattable
   include ArticleEventDispatcher
   include ArticleVersionable
+  include ArticleCaptain
 
   has_many :associated_articles,
            class_name: :Article,
