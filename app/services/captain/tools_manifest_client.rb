@@ -53,7 +53,7 @@ class Captain::ToolsManifestClient
     JSON.parse(response.body.to_s)
   rescue JSON::ParserError => e
     raise Error, "Invalid toolset manifest: #{e.message}"
-  rescue HTTParty::Error, Net::OpenTimeout, Net::ReadTimeout, ::Timeout::Error, SocketError => e
+  rescue HTTParty::Error, ::Timeout::Error, SocketError => e
     raise Error, "Could not load the toolset manifest: #{e.message}"
   end
 

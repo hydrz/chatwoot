@@ -64,7 +64,7 @@ class Captain::McpServerOauthService
     raise Error, 'Token exchange did not return an access token' if token.blank?
 
     payload
-  rescue HTTParty::Error, Net::OpenTimeout, Net::ReadTimeout, ::Timeout::Error, SocketError, JSON::ParserError => e
+  rescue HTTParty::Error, ::Timeout::Error, SocketError, JSON::ParserError => e
     raise Error, "Token exchange failed: #{e.message}"
   end
 

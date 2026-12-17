@@ -49,7 +49,7 @@ class Captain::ToolsManifestParser
   end
 
   def field_type(values, secret)
-    (secret || values['secret']) ? 'password' : 'text'
+    secret || values['secret'] ? 'password' : 'text'
   end
 
   def normalize_tool(tool)

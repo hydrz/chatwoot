@@ -40,7 +40,7 @@ RSpec.describe Captain::Assistant::AgentRunnerService, type: :service do
     end
 
     result = described_class.new(assistant: assistant, conversation: conversation)
-                                                   .generate_response(message_history: [{ role: 'user', content: 'Find me' }])
+                            .generate_response(message_history: [{ role: 'user', content: 'Find me' }])
 
     expect(result).to eq('MCP result: Customer found')
     expect(Captain::McpToolCall.count).to eq(1)
@@ -57,7 +57,7 @@ RSpec.describe Captain::Assistant::AgentRunnerService, type: :service do
     fake_chat.reply_content = 'Normal reply'
 
     result = described_class.new(assistant: assistant, conversation: conversation)
-                                                   .generate_response(message_history: [{ role: 'user', content: 'Hi' }])
+                            .generate_response(message_history: [{ role: 'user', content: 'Hi' }])
 
     expect(result).to eq('Normal reply')
     expect(Captain::McpToolCall.count).to eq(0)
@@ -75,7 +75,7 @@ RSpec.describe Captain::Assistant::AgentRunnerService, type: :service do
     end
 
     result = described_class.new(assistant: assistant, conversation: conversation)
-                                                   .generate_response(message_history: [{ role: 'user', content: 'Find me' }])
+                            .generate_response(message_history: [{ role: 'user', content: 'Find me' }])
 
     expect(result).to include('Handled error: MCP tool error')
     expect(conversation.reload).to be_pending

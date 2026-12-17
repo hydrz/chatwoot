@@ -24,7 +24,7 @@ class Captain::McpClient::Transport
     response = http.request(request)
     capture_session(response)
     handle_response(response)
-  rescue Net::OpenTimeout, Net::ReadTimeout, ::Timeout::Error
+  rescue ::Timeout::Error
     raise Captain::McpClient::Error, 'MCP request timed out'
   rescue SocketError, Errno::ECONNREFUSED, OpenSSL::SSL::SSLError => e
     raise Captain::McpClient::Error, "MCP connection failed: #{e.message}"

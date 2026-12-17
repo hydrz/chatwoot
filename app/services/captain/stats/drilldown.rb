@@ -34,16 +34,24 @@ class Captain::Stats::Drilldown
   end
 
   def rows_for_metric
+    primary_rows || secondary_rows || handled
+  end
+
+  def primary_rows
     case @period.metric
     when 'auto_resolution_rate' then resolved
     when 'handoff_rate' then handed_off
     when 'handoff_reason' then filter_handoff_reason(handed_off)
     when 'reopen_rate' then resolved.select { |row| row.reopened?(@all_by_conversation) }
     when 'durable_resolution_rate' then durable_rows(resolved)
+    end
+  end
+
+  def secondary_rows
+    case @period.metric
     when 'closed_with_team' then handled - resolved - handed_off
     when 'reopened_within_7_days' then resolved.select { |row| row.reopened_within?(@all_by_conversation, DURABLE_DAYS) }
     when 'stayed_closed' then resolved.reject { |row| row.reopened_within?(@all_by_conversation, DURABLE_DAYS) }
-    else handled
     end
   end
 
