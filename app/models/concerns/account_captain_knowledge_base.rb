@@ -10,6 +10,11 @@ module AccountCaptainKnowledgeBase
     has_many :captain_documents, class_name: 'Captain::Document', dependent: :destroy_async
     has_many :captain_faq_suggestions, class_name: 'Captain::FaqSuggestion', dependent: :destroy_async
     has_many :captain_faq_observations, class_name: 'Captain::FaqObservation', dependent: :destroy_async
+    has_many :captain_scenarios, class_name: 'Captain::Scenario', dependent: :destroy_async
+    has_many :captain_custom_tools, class_name: 'Captain::CustomTool', dependent: :destroy_async
+    has_many :captain_agent_sessions, class_name: 'Captain::AgentSession', dependent: :destroy_async
+    has_many :captain_message_reports, class_name: 'Captain::MessageReport', dependent: :destroy_async
+    has_many :conversation_outcomes, dependent: :destroy_async
   end
 
   def increment_captain_response_usage

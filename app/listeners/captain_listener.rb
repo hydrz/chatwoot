@@ -5,8 +5,10 @@ class CaptainListener < BaseListener
     return unless inbox&.captain_active?
 
     assistant = inbox.captain_assistant
-    return unless assistant&.feature_faq
+    return unless assistant
 
-    Captain::ConversationFaqJob.perform_later(conversation.id)
+    Captain::ConversationFaqJob.perform_later(conversation.id) if assistant.feature_faq
+    Captain::ContactMemoryJob.perform_later(conversation.id) if assistant.feature_memory
+    Captain::ContactAttributesJob.perform_later(conversation.id) if assistant.feature_contact_attributes
   end
 end

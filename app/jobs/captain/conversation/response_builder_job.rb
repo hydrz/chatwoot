@@ -7,6 +7,8 @@ class Captain::Conversation::ResponseBuilderJob < ApplicationJob
 
     @conversation = conversation
     @assistant = assistant
+    return unless @assistant.engages?(@conversation)
+
     Current.executed_by = assistant
     content = generate_response(responding_to_message_id)
     create_reply(content) if content.present?
@@ -27,8 +29,11 @@ class Captain::Conversation::ResponseBuilderJob < ApplicationJob
   end
 
   def create_reply(content)
+    first_reply = first_captain_public_reply?
+    reply = nil
     ActiveRecord::Base.transaction do
-      @conversation.messages.create!(
+      send_welcome_message if @assistant.welcome_message.present? && first_reply
+      reply = @conversation.messages.create!(
         message_type: :outgoing,
         private: false,
         sender: @assistant,
@@ -37,7 +42,46 @@ class Captain::Conversation::ResponseBuilderJob < ApplicationJob
         content: content
       )
       @conversation.account.increment_captain_response_usage
+      record_reply_outcome
     end
+    link_agent_session(reply)
+  end
+
+  # The official welcome-message send point could not be located. This fork's
+  # explicit interpretation is to send welcome_message immediately before the
+  # assistant's first public reply in the conversation.
+  def send_welcome_message
+    @conversation.messages.create!(
+      message_type: :outgoing,
+      private: false,
+      sender: @assistant,
+      account: @conversation.account,
+      inbox: @conversation.inbox,
+      content: @assistant.welcome_message
+    )
+  end
+
+  def first_captain_public_reply?
+    !@conversation.messages.where(sender: @assistant, message_type: :outgoing, private: false).exists?
+  end
+
+  def record_reply_outcome
+    Captain::ConversationOutcomeRecorder.new(assistant: @assistant, conversation: @conversation).record_reply!
+  rescue StandardError => e
+    Rails.logger.error("Failed to record Captain reply outcome: #{e.message}")
+  end
+
+  def link_agent_session(reply)
+    session = Captain::AgentSession.where(
+      account_id: @conversation.account_id,
+      assistant_id: @assistant.id,
+      subject_type: 'Conversation',
+      subject_id: @conversation.id,
+      result_id: nil
+    ).order(updated_at: :desc).first
+    session&.update!(result: reply)
+  rescue StandardError => e
+    Rails.logger.error("Failed to link Captain agent session: #{e.message}")
   end
 
   def newer_customer_message_arrived?(conversation, responding_to_message_id)
