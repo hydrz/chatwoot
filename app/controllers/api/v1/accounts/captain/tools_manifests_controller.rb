@@ -52,6 +52,9 @@ class Api::V1::Accounts::Captain::ToolsManifestsController < Api::V1::Accounts::
 
   def configuration_params
     raw = params[:configuration]
-    raw.respond_to?(:to_unsafe_h) ? raw.to_unsafe_h : (raw.respond_to?(:to_h) ? raw.to_h : {})
+    return raw.to_unsafe_h if raw.respond_to?(:to_unsafe_h)
+    return raw.to_h if raw.respond_to?(:to_h)
+
+    {}
   end
 end

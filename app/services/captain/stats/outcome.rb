@@ -34,7 +34,7 @@ class Captain::Stats::Outcome
   end
 
   def resolution_seconds
-    return unless resolved_at.present?
+    return if resolved_at.blank?
 
     [resolved_at - started_at, 0].max.to_f
   end

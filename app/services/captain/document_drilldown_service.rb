@@ -43,8 +43,9 @@ class Captain::DocumentDrilldownService
   def conversation_count
     sessions = Captain::AgentSession.where(account_id: @document.account_id, assistant_id: @document.assistant_id)
                                     .pluck(:subject_type, :subject_id, :cited_document_ids, :document_ids)
-    sessions.select do |subject_type, _subject_id, cited_ids, document_ids|
+    selected = sessions.select do |subject_type, _subject_id, cited_ids, document_ids|
       subject_type == 'Conversation' && (Array(cited_ids).include?(@document.id) || Array(document_ids).include?(@document.id))
-    end.map { |_subject_type, subject_id, _cited_ids, _document_ids| subject_id }.uniq.size
+    end
+    selected.map { |_subject_type, subject_id, _cited_ids, _document_ids| subject_id }.uniq.size
   end
 end

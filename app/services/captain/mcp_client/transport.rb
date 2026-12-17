@@ -24,7 +24,7 @@ class Captain::McpClient::Transport
     response = http.request(request)
     capture_session(response)
     handle_response(response)
-  rescue Net::OpenTimeout, Net::ReadTimeout, Timeout::Error
+  rescue Net::OpenTimeout, Net::ReadTimeout, ::Timeout::Error
     raise Captain::McpClient::Error, 'MCP request timed out'
   rescue SocketError, Errno::ECONNREFUSED, OpenSSL::SSL::SSLError => e
     raise Captain::McpClient::Error, "MCP connection failed: #{e.message}"
@@ -99,10 +99,14 @@ class Captain::McpClient::Transport
       end
     end
     events << JSON.parse(data_lines.join("\n")) if data_lines.any?
-    events.reverse.find { |event| event.is_a?(Hash) && (event.key?('result') || event.key?('error')) } ||
-      events.last || {}
+    select_rpc_event(events)
   rescue JSON::ParserError => e
     raise Captain::McpClient::Error, "MCP server returned invalid event stream: #{e.message}"
+  end
+
+  def select_rpc_event(events)
+    events.reverse.find { |event| event.is_a?(Hash) && (event.key?('result') || event.key?('error')) } ||
+      events.last || {}
   end
 
   def auth_headers

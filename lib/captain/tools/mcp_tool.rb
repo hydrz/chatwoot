@@ -24,15 +24,10 @@ class Captain::Tools::McpTool < RubyLLM::Tool
 
   def execute(arguments = nil, **keyword_arguments)
     started_at = Time.current
-    parameters = {}
-    parameters.merge!(arguments.stringify_keys) if arguments.is_a?(Hash)
-    parameters.merge!(keyword_arguments.stringify_keys)
-    parameters = apply_fixed_values(parameters)
+    parameters = build_parameters(arguments, keyword_arguments)
     @tracker&.record_tool_call(name, parameters)
     result = Captain::McpClient.new(@mcp_tool.mcp_server).call_tool(@mcp_tool.name, parameters)
-    duration_ms = ((Time.current - started_at) * 1000).round
-    record_call(parameters, result, 'completed', nil, duration_ms)
-    @tracker&.record_tool_result(name, result)
+    complete_call(parameters, result, started_at)
     result.to_s[0, MAX_RESULT_LENGTH]
   rescue StandardError => e
     duration_ms = ((Time.current - started_at) * 1000).round
@@ -42,6 +37,19 @@ class Captain::Tools::McpTool < RubyLLM::Tool
   end
 
   private
+
+  def build_parameters(arguments, keyword_arguments)
+    parameters = {}
+    parameters.merge!(arguments.stringify_keys) if arguments.is_a?(Hash)
+    parameters.merge!(keyword_arguments.stringify_keys)
+    apply_fixed_values(parameters)
+  end
+
+  def complete_call(parameters, result, started_at)
+    duration_ms = ((Time.current - started_at) * 1000).round
+    record_call(parameters, result, 'completed', nil, duration_ms)
+    @tracker&.record_tool_result(name, result)
+  end
 
   def definition
     @mcp_tool.approved_definition.to_h.stringify_keys

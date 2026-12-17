@@ -108,7 +108,7 @@ class Api::V1::Accounts::Captain::AssistantsController < Api::V1::Accounts::Base
 
   def summary_first_name
     name = Current.user&.available_name.presence || Current.user&.name.to_s
-    name.to_s.split(' ').first.presence || 'there'
+    name.to_s.split.first.presence || 'there'
   end
 
   def summary_period

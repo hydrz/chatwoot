@@ -2,7 +2,7 @@ class Captain::Assistant::RunTracker
   DEFAULT_AGENT_NAME = 'chatwoot_assistant'.freeze
   RESULT_PREVIEW_LENGTH = 500
 
-  attr_reader :entries, :events, :faq_ids, :document_ids, :cited_document_ids, :scenario_ids, :citations
+  attr_reader :entries, :events, :faq_ids, :document_ids, :cited_document_ids, :scenario_ids, :citations, :agent_name
 
   def initialize(agent_name: DEFAULT_AGENT_NAME, source: nil)
     @agent_name = agent_name
@@ -79,10 +79,6 @@ class Captain::Assistant::RunTracker
 
   def handoff?
     @handoff
-  end
-
-  def agent_name
-    @agent_name
   end
 
   def record_final_response(content, reasoning: nil)

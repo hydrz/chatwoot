@@ -5,7 +5,7 @@ class Captain::McpTool < ApplicationRecord
 
   belongs_to :account
   belongs_to :mcp_server, class_name: 'Captain::McpServer'
-  has_many :mcp_tool_calls, class_name: 'Captain::McpToolCall', foreign_key: :mcp_tool_id, dependent: :nullify
+  has_many :mcp_tool_calls, class_name: 'Captain::McpToolCall', inverse_of: :mcp_tool, dependent: :nullify
 
   validates :name, :captain_name, :approved_digest, presence: true
   validates :captain_name, uniqueness: true
@@ -30,7 +30,7 @@ class Captain::McpTool < ApplicationRecord
   end
 
   def self.captain_name_for(server_id, tool_name)
-    suffix = tool_name.to_s.gsub(/[^a-zA-Z0-9_-]/, '_').gsub(/_+/, '_').delete_prefix('_').delete_suffix('_')
+    suffix = tool_name.to_s.gsub(/[^a-zA-Z0-9_-]/, '_').squeeze('_').delete_prefix('_').delete_suffix('_')
     suffix = 'tool' if suffix.blank?
     "mcp_#{server_id}_#{suffix}".truncate(64, omission: '')
   end

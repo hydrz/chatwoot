@@ -1,4 +1,4 @@
-class Captain::McpServerOAuthService
+class Captain::McpServerOauthService
   class Error < StandardError; end
 
   TIMEOUT = Captain::McpClient::TIMEOUT
@@ -41,11 +41,15 @@ class Captain::McpServerOAuthService
     query['response_type'] = 'code'
     query['client_id'] = config['client_id'] if config['client_id'].present?
     query['redirect_uri'] = config['redirect_uri'].presence || default_redirect_uri
-    scopes = config['scopes'] || config['scope']
-    query['scope'] = scopes.is_a?(Array) ? scopes.join(' ') : scopes.to_s if scopes.present?
+    assign_scope(query, config)
     query['state'] = config['state'].presence || "#{@server.id}:#{SecureRandom.hex(8)}"
     uri.query = URI.encode_www_form(query)
     uri
+  end
+
+  def assign_scope(query, config)
+    scopes = config['scopes'] || config['scope']
+    query['scope'] = scopes.is_a?(Array) ? scopes.join(' ') : scopes.to_s if scopes.present?
   end
 
   def request_token(endpoint, code, config)
@@ -60,7 +64,7 @@ class Captain::McpServerOAuthService
     raise Error, 'Token exchange did not return an access token' if token.blank?
 
     payload
-  rescue HTTParty::Error, Net::OpenTimeout, Net::ReadTimeout, Timeout::Error, SocketError, JSON::ParserError => e
+  rescue HTTParty::Error, Net::OpenTimeout, Net::ReadTimeout, ::Timeout::Error, SocketError, JSON::ParserError => e
     raise Error, "Token exchange failed: #{e.message}"
   end
 

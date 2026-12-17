@@ -39,7 +39,7 @@ RSpec.describe Captain::Assistant::AgentRunnerService, type: :service do
       chat.reply_content = "MCP result: #{result}"
     end
 
-    result = Captain::Assistant::AgentRunnerService.new(assistant: assistant, conversation: conversation)
+    result = described_class.new(assistant: assistant, conversation: conversation)
                                                    .generate_response(message_history: [{ role: 'user', content: 'Find me' }])
 
     expect(result).to eq('MCP result: Customer found')
@@ -52,11 +52,11 @@ RSpec.describe Captain::Assistant::AgentRunnerService, type: :service do
 
   it 'registers tools server-side only without making network calls' do
     server = create(:captain_mcp_server, assistant: assistant, account: account, name: 'Offline')
-    server.update_columns(url: 'https://offline.example.com/mcp')
+    server.update!(url: 'https://offline.example.com/mcp')
     create_approved_tool(server)
     fake_chat.reply_content = 'Normal reply'
 
-    result = Captain::Assistant::AgentRunnerService.new(assistant: assistant, conversation: conversation)
+    result = described_class.new(assistant: assistant, conversation: conversation)
                                                    .generate_response(message_history: [{ role: 'user', content: 'Hi' }])
 
     expect(result).to eq('Normal reply')
@@ -74,7 +74,7 @@ RSpec.describe Captain::Assistant::AgentRunnerService, type: :service do
       chat.reply_content = "Handled error: #{result}"
     end
 
-    result = Captain::Assistant::AgentRunnerService.new(assistant: assistant, conversation: conversation)
+    result = described_class.new(assistant: assistant, conversation: conversation)
                                                    .generate_response(message_history: [{ role: 'user', content: 'Find me' }])
 
     expect(result).to include('Handled error: MCP tool error')

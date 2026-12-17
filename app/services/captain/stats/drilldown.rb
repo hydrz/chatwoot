@@ -12,7 +12,7 @@ class Captain::Stats::Drilldown
     selected = selected_rows
     page_rows = selected.slice((@period.current_page - 1) * PER_PAGE, PER_PAGE) || []
     index = conversation_index(page_rows)
-    { payload: page_rows.map { |row| record_payload(row, index) }, meta: meta_payload(selected, page_rows) }
+    { payload: page_rows.map { |row| record_payload(row, index) }, meta: meta_payload(selected) }
   end
 
   private
@@ -30,19 +30,21 @@ class Captain::Stats::Drilldown
   end
 
   def selected_rows
-    rows = case @period.metric
-           when 'conversations_handled' then handled
-           when 'auto_resolution_rate' then resolved
-           when 'handoff_rate' then handed_off
-           when 'handoff_reason' then filter_handoff_reason(handed_off)
-           when 'reopen_rate' then resolved.select { |row| row.reopened?(@all_by_conversation) }
-           when 'durable_resolution_rate' then durable_rows(resolved)
-           when 'closed_with_team' then handled - resolved - handed_off
-           when 'reopened_within_7_days' then resolved.select { |row| row.reopened_within?(@all_by_conversation, DURABLE_DAYS) }
-           when 'stayed_closed' then resolved.reject { |row| row.reopened_within?(@all_by_conversation, DURABLE_DAYS) }
-           else handled
-           end
-    rows.sort_by { |row| [-row.started_at.to_f, -row.id] }
+    rows_for_metric.sort_by { |row| [-row.started_at.to_f, -row.id] }
+  end
+
+  def rows_for_metric
+    case @period.metric
+    when 'auto_resolution_rate' then resolved
+    when 'handoff_rate' then handed_off
+    when 'handoff_reason' then filter_handoff_reason(handed_off)
+    when 'reopen_rate' then resolved.select { |row| row.reopened?(@all_by_conversation) }
+    when 'durable_resolution_rate' then durable_rows(resolved)
+    when 'closed_with_team' then handled - resolved - handed_off
+    when 'reopened_within_7_days' then resolved.select { |row| row.reopened_within?(@all_by_conversation, DURABLE_DAYS) }
+    when 'stayed_closed' then resolved.reject { |row| row.reopened_within?(@all_by_conversation, DURABLE_DAYS) }
+    else handled
+    end
   end
 
   def filter_handoff_reason(rows)
@@ -90,7 +92,7 @@ class Captain::Stats::Drilldown
     Captain::Stats::ConversationPayload.new(conversation: conversation, last_message: last_message).to_h
   end
 
-  def meta_payload(selected, page_rows)
+  def meta_payload(selected)
     {
       current_page: @period.current_page,
       total_count: selected.size,

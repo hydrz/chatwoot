@@ -58,8 +58,9 @@ class Captain::AssistantFaqStatsService
     end
     counts = hit_ids.tally
     questions = Captain::AssistantResponse.where(id: counts.keys).pluck(:id, :question).to_h
-    counts.map do |faq_id, hits|
+    mapped = counts.map do |faq_id, hits|
       { faq_id: faq_id, question: questions[faq_id], hits: hits }
-    end.sort_by { |item| [-item[:hits], item[:faq_id]] }
+    end
+    mapped.sort_by { |item| [-item[:hits], item[:faq_id]] }
   end
 end

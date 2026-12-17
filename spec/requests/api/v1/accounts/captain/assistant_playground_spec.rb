@@ -32,9 +32,9 @@ RSpec.describe 'Api::V1::Accounts::Captain::Assistants playground', type: :reque
            },
            headers: agent.create_new_auth_token, as: :json
     end.to change(Captain::AgentSession, :count).by(1)
-                                                     .and not_change(Conversation, :count)
-                                                     .and not_change(Message, :count)
-                                                     .and not_change(ConversationOutcome, :count)
+                                                .and not_change(Conversation, :count)
+                                                .and not_change(Message, :count)
+                                                .and not_change(ConversationOutcome, :count)
 
     expect(response).to have_http_status(:ok)
     expect(json_response[:request_id]).to eq('req-1')
@@ -43,7 +43,7 @@ RSpec.describe 'Api::V1::Accounts::Captain::Assistants playground', type: :reque
     expect(json_response[:duration_ms]).to be >= 0
     trace = json_response[:trace]
     expect(trace.find { |event| event[:type] == 'tool' && event[:name] == 'handoff' }).to include(
-      arguments: include('reason' => 'Test handoff', 'reason_category' => 'customer_request'),
+      arguments: include(reason: 'Test handoff', reason_category: 'customer_request'),
       status: 'completed',
       duration_ms: be >= 0,
       result_preview: include('Playground handoff recorded')

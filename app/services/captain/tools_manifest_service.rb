@@ -4,10 +4,11 @@ class Captain::ToolsManifestService
   attr_reader :source, :owner, :repository, :folder
 
   def self.installed_for(assistant)
-    installed_tools_for(assistant).group_by do |tool|
+    grouped = installed_tools_for(assistant).group_by do |tool|
       metadata = tool.source_metadata.to_h.stringify_keys
       [metadata['repository'], metadata['path'], metadata['version']]
-    end.map do |(repository, path, version), tools|
+    end
+    grouped.map do |(repository, path, version), tools|
       {
         repository: repository,
         path: path,
@@ -60,14 +61,14 @@ class Captain::ToolsManifestService
     data = manifest(revision: revision)
     parser = Captain::ToolsManifestParser.new(data)
     values = parser.configuration(configuration)
-    installed_tools(assistant).destroy_all
+    installed_tools(assistant).each(&:destroy!)
     parser.tools.map { |definition| create_tool(assistant, definition, values, data, revision) }
   rescue Captain::ToolsManifestClient::Error => e
     raise Error, e.message
   end
 
   def uninstall(assistant:)
-    installed_tools(assistant).destroy_all
+    installed_tools(assistant).each(&:destroy!)
   end
 
   private

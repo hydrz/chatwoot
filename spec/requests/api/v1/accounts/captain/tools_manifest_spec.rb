@@ -31,7 +31,7 @@ RSpec.describe 'Api::V1::Accounts::Captain::ToolsManifest', type: :request do
   end
 
   before do
-    stub_request(:get, "https://api.github.com/repos/chatwoot/tools/commits?path=shopify&per_page=1")
+    stub_request(:get, 'https://api.github.com/repos/chatwoot/tools/commits?path=shopify&per_page=1')
       .to_return(status: 200, body: [{ sha: revision }].to_json, headers: { 'Content-Type' => 'application/json' })
     stub_request(:get, "https://raw.githubusercontent.com/chatwoot/tools/#{revision}/shopify/manifest.json")
       .to_return(status: 200, body: manifest.to_json, headers: { 'Content-Type' => 'application/json' })

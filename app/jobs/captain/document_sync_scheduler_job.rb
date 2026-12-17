@@ -13,10 +13,10 @@ class Captain::DocumentSyncSchedulerJob < ApplicationJob
 
   def due_documents
     relation = Captain::Document.available.synced
-                               .where(Captain::Document.arel_table[:updated_at].lt(STALE_AFTER.ago))
-                               .where(url_condition)
-                               .where(not_prefixed('pdf:'))
-                               .where(not_prefixed('article:'))
+                                .where(Captain::Document.arel_table[:updated_at].lt(STALE_AFTER.ago))
+                                .where(url_condition)
+                                .where(not_prefixed('pdf:'))
+                                .where(not_prefixed('article:'))
     relation.order(:updated_at, :id).limit(MAX_DOCUMENTS_PER_RUN)
   end
 

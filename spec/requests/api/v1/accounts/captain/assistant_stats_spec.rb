@@ -5,7 +5,7 @@ RSpec.describe 'Api::V1::Accounts::Captain::AssistantStats', type: :request do
   let(:assistant) { create(:captain_assistant, account: account) }
   let(:agent) { create(:user, account: account, role: :agent) }
   let(:inbox) { create(:inbox, account: account) }
-  let!(:resolved_outcome) do
+  let(:resolved_outcome) do
     conversation = create(:conversation, account: account, inbox: inbox)
     create(:conversation_outcome, account: account, assistant: assistant, conversation: conversation, inbox: inbox,
                                   started_at: 2.days.ago, resolved_at: 2.days.ago + 1.hour,
@@ -17,11 +17,16 @@ RSpec.describe 'Api::V1::Accounts::Captain::AssistantStats', type: :request do
                                   started_at: 3.days.ago, handoff_at: 3.days.ago + 30.minutes,
                                   handoff_reason_category: 'missing_knowledge', captain_reply_count: 1)
   end
-  let!(:team_outcome) do
+  let(:team_outcome) do
     conversation = create(:conversation, account: account, inbox: inbox)
     create(:conversation_outcome, account: account, assistant: assistant, conversation: conversation, inbox: inbox,
                                   started_at: 4.days.ago, resolved_at: 4.days.ago + 2.hours,
                                   first_human_reply_at: 4.days.ago + 1.hour, captain_reply_count: 1)
+  end
+
+  before do
+    resolved_outcome
+    team_outcome
   end
 
   def json_response

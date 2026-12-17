@@ -29,12 +29,12 @@ class Api::V1::Accounts::Captain::McpServersController < Api::V1::Accounts::Base
     attrs = server_attributes
     oauth_code = attrs.delete('code').presence || params[:code].presence
     tools = attrs.delete('tools')
-    Captain::McpServerOAuthService.new(server: @mcp_server).exchange_code!(oauth_code, attrs) if oauth_code.present?
+    Captain::McpServerOauthService.new(server: @mcp_server).exchange_code!(oauth_code, attrs) if oauth_code.present?
     @mcp_server.update!(attrs.except('assistant_id'))
     apply_tool_selections(@mcp_server, tools) if tools.is_a?(Array)
     render json: presenter(@mcp_server.reload).present
-  rescue Captain::McpServerOAuthService::Error => e
-    @mcp_server.update_column(:last_error, e.message)
+  rescue Captain::McpServerOauthService::Error => e
+    @mcp_server.update!(last_error: e.message)
     render json: { error: e.message }, status: :unprocessable_entity
   end
 
@@ -77,8 +77,8 @@ class Api::V1::Accounts::Captain::McpServersController < Api::V1::Accounts::Base
   end
 
   def authorization_url
-    render json: { url: Captain::McpServerOAuthService.new(server: @mcp_server).authorization_url }
-  rescue Captain::McpServerOAuthService::Error => e
+    render json: { url: Captain::McpServerOauthService.new(server: @mcp_server).authorization_url }
+  rescue Captain::McpServerOauthService::Error => e
     render json: { error: e.message }, status: :unprocessable_entity
   end
 

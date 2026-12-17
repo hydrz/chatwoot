@@ -7,7 +7,7 @@ RSpec.describe Captain::DocumentSyncSchedulerJob, type: :job do
   def create_document(external_link:, updated_at:, status: :available, sync_status: :synced)
     document = create(:captain_document, assistant: assistant, account: account, external_link: external_link,
                                          status: status, sync_status: sync_status, skip_processing: true)
-    document.update_columns(updated_at: updated_at)
+    document.update!(updated_at: updated_at)
     document
   end
 

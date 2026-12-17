@@ -5,8 +5,8 @@ class Captain::McpServer < ApplicationRecord
 
   belongs_to :account
   belongs_to :assistant, class_name: 'Captain::Assistant'
-  has_many :mcp_tools, class_name: 'Captain::McpTool', foreign_key: :mcp_server_id, dependent: :destroy
-  has_many :mcp_tool_calls, class_name: 'Captain::McpToolCall', foreign_key: :mcp_server_id, dependent: :destroy
+  has_many :mcp_tools, class_name: 'Captain::McpTool', inverse_of: :mcp_server, dependent: :destroy
+  has_many :mcp_tool_calls, class_name: 'Captain::McpToolCall', inverse_of: :mcp_server, dependent: :destroy
 
   validates :name, :url, presence: true
   validates :auth_type, inclusion: { in: AUTH_TYPES }

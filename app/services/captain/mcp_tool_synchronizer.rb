@@ -11,7 +11,7 @@ class Captain::McpToolSynchronizer
     live_tools = definitions.map { |definition| upsert_tool(definition) }
     {
       payload: live_tools,
-      missing: missing_tool_names(definitions.map { |definition| definition['name'] })
+      missing: missing_tool_names(definitions.pluck('name'))
     }
   end
 
@@ -44,8 +44,8 @@ class Captain::McpToolSynchronizer
   end
 
   def self.sort_hash(value)
-    value.keys.map(&:to_s).sort.each_with_object({}) do |key, result|
-      result[key] = deep_sort(value.key?(key) ? value[key] : value[key.to_sym])
+    value.keys.map(&:to_s).sort.index_with do |key|
+      deep_sort(value.key?(key) ? value[key] : value[key.to_sym])
     end
   end
 

@@ -42,10 +42,14 @@ class Captain::ToolsManifestParser
     values = field.is_a?(Hash) ? field.deep_stringify_keys : { 'name' => field.to_s }
     values['section'] ||= section
     values['label'] ||= values['name'].to_s.humanize
-    values['type'] ||= (secret || values['secret'] ? 'password' : 'text')
+    values['type'] ||= field_type(values, secret)
     values['secret'] = true if secret
     values['required'] = values.fetch('required', false)
     values
+  end
+
+  def field_type(values, secret)
+    (secret || values['secret']) ? 'password' : 'text'
   end
 
   def normalize_tool(tool)
@@ -55,14 +59,22 @@ class Captain::ToolsManifestParser
       slug: tool_slug(values, title),
       title: title.to_s,
       description: values['description'].to_s,
-      http_method: (values['http_method'].presence || values['method'].presence || 'GET').to_s.upcase,
+      http_method: tool_http_method(values),
       endpoint_url: values['endpoint_url'].to_s,
       request_template: values['request_template'],
       response_template: values['response_template'],
       param_schema: Array(values['param_schema'] || values['parameters']),
-      headers: values['headers'].is_a?(Hash) ? values['headers'] : {},
-      settings: values['settings'].is_a?(Hash) ? values['settings'] : {}
+      headers: hash_or_empty(values['headers']),
+      settings: hash_or_empty(values['settings'])
     }
+  end
+
+  def tool_http_method(values)
+    (values['http_method'].presence || values['method'].presence || 'GET').to_s.upcase
+  end
+
+  def hash_or_empty(value)
+    value.is_a?(Hash) ? value : {}
   end
 
   def tool_slug(values, title)

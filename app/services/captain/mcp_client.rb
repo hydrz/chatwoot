@@ -19,7 +19,7 @@ class Captain::McpClient
     end
   end
 
-  PROTOCOL_VERSION = '2025-06-18'
+  PROTOCOL_VERSION = '2025-06-18'.freeze
   TIMEOUT = 10
   CLIENT_INFO = { 'name' => 'chatwoot-captain', 'version' => '1.0' }.freeze
 
@@ -61,11 +61,7 @@ class Captain::McpClient
   end
 
   def perform_initialize
-    result = rpc('initialize', {
-                  'protocolVersion' => PROTOCOL_VERSION,
-                  'capabilities' => {},
-                  'clientInfo' => CLIENT_INFO
-                })
+    result = rpc('initialize', initialize_params)
     @server_info = result['serverInfo'] || {} if result.is_a?(Hash)
     @initialized = true
     send_initialized_notification
@@ -111,14 +107,26 @@ class Captain::McpClient
     raise RpcError.new(error['message'].to_s.presence || 'MCP JSON-RPC error', code: error['code'])
   end
 
+  def initialize_params
+    {
+      'protocolVersion' => PROTOCOL_VERSION,
+      'capabilities' => {},
+      'clientInfo' => CLIENT_INFO
+    }
+  end
+
   def tool_result_text(result)
     return '' if result.nil?
     return result.to_s unless result.is_a?(Hash)
 
     content = result['content']
     return content if content.is_a?(String)
-    return content.filter_map { |item| item['text'] if item.is_a?(Hash) && item['text'].present? }.join("\n") if content.is_a?(Array)
+    return content_text(content) if content.is_a?(Array)
 
     result.to_json
+  end
+
+  def content_text(content)
+    content.filter_map { |item| item['text'] if item.is_a?(Hash) && item['text'].present? }.join("\n")
   end
 end

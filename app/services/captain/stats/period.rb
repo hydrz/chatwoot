@@ -73,16 +73,24 @@ class Captain::Stats::Period
     when 'this_week'
       [to_utc(local_now.beginning_of_week(:sunday)), public_now]
     when 'last_week'
-      start = local_now.beginning_of_week(:sunday) - 1.week
-      [to_utc(start), to_utc(start.end_of_week(:sunday).end_of_day)]
+      last_week_period
     when 'this_month'
       [to_utc(local_now.beginning_of_month), public_now]
     when 'last_month'
-      start = local_now.prev_month.beginning_of_month
-      [to_utc(start), to_utc(start.end_of_month.end_of_day)]
+      last_month_period
     else
       [public_now - DEFAULT_RANGE_DAYS.days, public_now]
     end
+  end
+
+  def last_week_period
+    start = local_now.beginning_of_week(:sunday) - 1.week
+    [to_utc(start), to_utc(start.end_of_week(:sunday).end_of_day)]
+  end
+
+  def last_month_period
+    start = local_now.prev_month.beginning_of_month
+    [to_utc(start), to_utc(start.end_of_month.end_of_day)]
   end
 
   def public_now
@@ -101,8 +109,8 @@ class Captain::Stats::Period
     return if value.blank?
     return Time.at(value.to_i).utc if value.to_s.match?(/\A\d+(?:\.\d+)?\z/)
 
-    parsed = Time.zone.parse(value.to_s) || Time.parse(value.to_s)
-    parsed.utc
+    parsed = Time.zone.parse(value.to_s)
+    parsed&.utc
   rescue ArgumentError
     nil
   end

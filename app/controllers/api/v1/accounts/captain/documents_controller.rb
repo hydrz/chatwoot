@@ -173,7 +173,6 @@ class Api::V1::Accounts::Captain::DocumentsController < Api::V1::Accounts::BaseC
     counts.fetch(document.id, 0)
   end
 
-
   def attachment_url(attachment)
     return unless attachment.attached?
 

@@ -37,6 +37,6 @@ class Captain::Assistant::SessionRecorder
   end
 
   def subject
-    @conversation.present? ? @conversation : @assistant
+    @conversation.presence || @assistant
   end
 end
