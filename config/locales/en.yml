@@ -651,6 +651,8 @@ en:
         get_report: 'Reading the reports'
         get_account_directory: 'Looking up agents, inboxes and teams'
         search_chatwoot_docs: 'Searching the Chatwoot docs'
+    faq_suggestions:
+      not_open: 'This FAQ suggestion has already been processed'
     documents:
       limit_exceeded: 'Document limit exceeded'
       pdf_format_error: 'must be a PDF file'
