@@ -7,6 +7,10 @@ class Captain::AssistantPolicy < ApplicationPolicy
     true
   end
 
+  def tools?
+    true
+  end
+
   def create?
     @account_user.administrator?
   end

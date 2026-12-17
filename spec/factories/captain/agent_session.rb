@@ -1,7 +1,7 @@
 FactoryBot.define do
   factory :captain_agent_session, class: 'Captain::AgentSession' do
     account
-    association :assistant, factory: :captain_assistant
+    assistant { association :captain_assistant, account: account }
     session_type { :assistant }
     subject { create(:conversation, account: account) }
 

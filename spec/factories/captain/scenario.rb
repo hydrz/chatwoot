@@ -6,6 +6,6 @@ FactoryBot.define do
     tools { [] }
     enabled { true }
     association :assistant, factory: :captain_assistant
-    association :account
+    account { assistant.account }
   end
 end

@@ -10,6 +10,7 @@ class Captain::Conversation::ResponseSchedulerService
   def perform
     return unless @message.incoming?
     return if @assistant.blank?
+    return unless @assistant.engages?(@conversation)
 
     Captain::Conversation::ResponseBuilderJob
       .set(wait: DEBOUNCE_DELAY)

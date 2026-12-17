@@ -92,3 +92,9 @@ remove_orphan_conversations_job:
   cron: '0 */12 * * *'
   class: 'Internal::RemoveOrphanConversationsJob'
   queue: housekeeping
+
+# schedules Captain auto-resolution of inactive assistant conversations
+captain_auto_resolve_scheduler_job:
+  cron: '*/5 * * * *'
+  class: 'Captain::AutoResolveSchedulerJob'
+  queue: scheduled_jobs

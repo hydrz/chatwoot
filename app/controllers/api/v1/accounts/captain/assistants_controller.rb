@@ -35,6 +35,13 @@ class Api::V1::Accounts::Captain::AssistantsController < Api::V1::Accounts::Base
     head :no_content
   end
 
+  def tools
+    assistant = Current.account.captain_assistants.find(params[:assistant_id])
+    render json: Captain::ToolCatalog.tools_for(assistant).map do |tool|
+      { id: tool[:id], name: tool[:id], title: tool[:title], description: tool[:description] }
+    end
+  end
+
   private
 
   def set_assistant
@@ -72,20 +79,34 @@ class Api::V1::Accounts::Captain::AssistantsController < Api::V1::Accounts::Base
   end
 
   def assistant_params
-    params.require(:assistant).permit(
+    permitted = params.require(:assistant).permit(
       :name,
       :description,
       response_guidelines: [],
       guardrails: [],
       config: config_keys
     )
+    result = permitted.to_h
+    audience = raw_audience
+    result['config'] = (result['config'] || {}).merge('audience' => audience) unless audience.nil?
+    result
+  end
+
+  def raw_audience
+    raw_config = params[:assistant][:config]
+    return unless raw_config.respond_to?(:key?)
+    return unless raw_config.key?(:audience) || raw_config.key?('audience')
+
+    audience = raw_config[:audience]
+    audience.respond_to?(:to_unsafe_h) ? audience.to_unsafe_h.deep_stringify_keys : audience
   end
 
   def config_keys
     %i[
       product_name instructions temperature feature_faq feature_memory feature_citation
       feature_contact_attributes feature_document_auto_sync handoff_message resolution_message
-      auto_resolve_mode auto_resolve_after send_inactivity_resolution_message
+      welcome_message response_window auto_resolve_mode auto_resolve_after
+      send_inactivity_resolution_message
     ]
   end
 end
