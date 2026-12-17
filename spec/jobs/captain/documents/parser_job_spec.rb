@@ -7,8 +7,7 @@ RSpec.describe Captain::Documents::ParserJob, type: :job do
   let(:embedding) { Array.new(1536, 0.1) }
 
   def build_pdf_document(io, filename: 'sample.pdf')
-    document = build(:captain_document, assistant: assistant, account: account, external_link: nil, name: nil,
-                                         content: nil, skip_processing: true)
+    document = build(:captain_document, assistant: assistant, account: account, external_link: nil, name: nil, content: nil, skip_processing: true)
     document.pdf_file.attach(io: io, filename: filename, content_type: 'application/pdf')
     document.save!
     document
@@ -40,7 +39,7 @@ RSpec.describe Captain::Documents::ParserJob, type: :job do
 
   it 'reads markdown_file content into the document' do
     document = build(:captain_document, assistant: assistant, account: account, external_link: nil, name: 'notes.md',
-                                         content: nil, skip_processing: true)
+                                        content: nil, skip_processing: true)
     document.markdown_file.attach(io: StringIO.new("# Notes\n\nMarkdown body"), filename: 'notes.md',
                                   content_type: 'text/markdown')
     document.save!

@@ -120,7 +120,7 @@ class Captain::Documents::PerformSyncJob < ApplicationJob
   end
 
   def record_failure(error)
-    code = (error.respond_to?(:code) && error.code.presence) ? error.code : 'sync_error'
+    code = error.respond_to?(:code) && error.code.presence ? error.code : 'sync_error'
     @document.update!(
       sync_status: :failed,
       last_sync_attempted_at: Time.current,

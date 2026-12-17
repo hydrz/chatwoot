@@ -11,8 +11,7 @@ RSpec.describe 'Api::V1::Accounts::Captain::Documents', type: :request do
   end
 
   def create_document(**attrs)
-    defaults = { assistant: assistant, account: account, skip_processing: true }
-    create(:captain_document, **defaults.merge(attrs))
+    create(:captain_document, assistant: assistant, account: account, skip_processing: true, **attrs)
   end
 
   describe 'GET /api/v1/accounts/{account.id}/captain/documents' do
@@ -221,8 +220,7 @@ RSpec.describe 'Api::V1::Accounts::Captain::Documents', type: :request do
       expect do
         delete "/api/v1/accounts/#{account.id}/captain/documents/#{document.id}",
                headers: admin.create_new_auth_token, as: :json
-      end.to change(Captain::Document, :count).by(-1)
-        .and change(Captain::AssistantResponse, :count).by(-1)
+      end.to change(Captain::Document, :count).by(-1).and(change(Captain::AssistantResponse, :count).by(-1))
 
       expect(response).to have_http_status(:no_content)
     end

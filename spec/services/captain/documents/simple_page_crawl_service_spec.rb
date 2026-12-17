@@ -112,8 +112,8 @@ RSpec.describe Captain::Documents::SimplePageCrawlService, type: :service do
     pages = described_class.new('https://docs.example.com/').perform
 
     expect(pages.map { |page| page[:external_link] }).to eq(['https://docs.example.com/', 'https://docs.example.com/public'])
-    expect(WebMock).not_to have_requested(:get, %r{127\.0\.0\.1})
-    expect(WebMock).not_to have_requested(:get, %r{192\.168\.1\.20})
+    expect(WebMock).not_to have_requested(:get, /127\.0\.0\.1/)
+    expect(WebMock).not_to have_requested(:get, /192\.168\.1\.20/)
   end
 
   it 'rejects private-network start URLs and URLs with credentials' do

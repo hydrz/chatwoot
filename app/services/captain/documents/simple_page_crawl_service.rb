@@ -107,8 +107,7 @@ class Captain::Documents::SimplePageCrawlService
 
   def locs_from(document)
     document.xpath('//*[local-name()="loc"]').filter_map do |node|
-      text = node.text.to_s.strip
-      text if text.present?
+      node.text.to_s.strip.presence
     end
   end
 

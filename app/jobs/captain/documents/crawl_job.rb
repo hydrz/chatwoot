@@ -71,7 +71,7 @@ class Captain::Documents::CrawlJob < ApplicationJob
   end
 
   def record_failure(error)
-    code = (error.respond_to?(:code) && error.code.presence) ? error.code : 'sync_error'
+    code = error.respond_to?(:code) && error.code.presence ? error.code : 'sync_error'
     @document.record_sync_error!(code, error.message)
     @document.update!(sync_status: :failed, last_sync_attempted_at: Time.current)
   rescue StandardError => e

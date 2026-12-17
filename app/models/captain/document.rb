@@ -97,11 +97,21 @@ class Captain::Document < ApplicationRecord
   end
 
   def prepare_markdown_source
-    filename = markdown_file.attached? ? markdown_file.filename.to_s : name.presence || 'markdown.md'
-    base = File.basename(filename, '.*').presence || 'markdown'
     self.content = read_markdown_file if markdown_file.attached? && content.blank?
-    self.external_link = "#{MARKDOWN_PREFIX} #{base}_#{markdown_token}.md" if external_link.blank?
-    self.name = base if name.blank?
+    self.external_link = "#{MARKDOWN_PREFIX} #{markdown_base}_#{markdown_token}.md" if external_link.blank?
+    assign_markdown_name
+  end
+
+  def assign_markdown_name
+    self.name = markdown_base if name.blank? || markdown_content.present?
+  end
+
+  def markdown_base
+    File.basename(markdown_filename, '.*').presence || 'markdown'
+  end
+
+  def markdown_filename
+    markdown_file.attached? ? markdown_file.filename.to_s : name.presence || 'markdown.md'
   end
 
   def read_markdown_file
@@ -141,13 +151,17 @@ class Captain::Document < ApplicationRecord
 
   def validate_attachments
     errors.add(:base, I18n.t('captain.multiple_files_error')) if pdf_file.attached? && markdown_file.attached?
-    return unless pdf_file.attached?
+    validate_pdf_attachment if pdf_file.attached?
+  end
 
+  def validate_pdf_attachment
     errors.add(:pdf_file, I18n.t('captain.pdf_format_error')) unless pdf_file.blob&.content_type == 'application/pdf'
     errors.add(:pdf_file, I18n.t('captain.pdf_size_error')) if pdf_file.blob&.byte_size.to_i > MAX_PDF_SIZE
   end
 
   def validate_markdown_content
+    return if markdown_file.attached?
+
     errors.add(:content, :blank) if content.blank?
   end
 
@@ -173,10 +187,18 @@ class Captain::Document < ApplicationRecord
 
     if web?
       Captain::Documents::CrawlJob.perform_later(self)
-    elsif pdf_file.attached? || markdown_file.attached?
+    elsif file_document?
       Captain::Documents::ParserJob.perform_later(self)
-    elsif markdown_content.present? || (markdown? && content.present?)
+    elsif markdown_text_document?
       Captain::Documents::ResponseBuilderJob.perform_later(self)
     end
+  end
+
+  def file_document?
+    pdf_file.attached? || markdown_file.attached?
+  end
+
+  def markdown_text_document?
+    markdown_content.present? || (markdown? && content.present?)
   end
 end

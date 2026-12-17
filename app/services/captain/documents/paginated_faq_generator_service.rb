@@ -18,7 +18,7 @@ class Captain::Documents::PaginatedFaqGeneratorService
   private
 
   def generate_chunk(chunk)
-    FaqGeneratorService.new(content: chunk, account: @account, feature: PDF_FEATURE).perform
+    Captain::Documents::FaqGeneratorService.new(content: chunk, account: @account, feature: PDF_FEATURE).perform
   end
 
   def chunks
@@ -31,7 +31,7 @@ class Captain::Documents::PaginatedFaqGeneratorService
     return if paragraph.blank?
 
     if paragraph.length > CHUNK_SIZE
-      paragraph.scan(/.{1,#{CHUNK_SIZE}}/m).each { |slice| chunks << slice }
+      paragraph.scan(/.{1,#{CHUNK_SIZE}}/mo).each { |slice| chunks << slice }
     elsif chunks.last && chunks.last.length + paragraph.length + 2 <= CHUNK_SIZE
       chunks[-1] = "#{chunks.last}\n\n#{paragraph}"
     else

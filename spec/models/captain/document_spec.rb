@@ -40,7 +40,7 @@ RSpec.describe Captain::Document, type: :model do
 
     it 'validates PDF content type and size' do
       document = build_document
-      document.pdf_file.attach(io: StringIO.new('%PDF-1.4'), filename: 'manual.pdf', content_type: 'text/plain')
+      document.pdf_file.attach(io: StringIO.new('plain text, not a pdf'), filename: 'manual.pdf', content_type: 'text/plain')
 
       expect(document).not_to be_valid
       expect(document.errors[:pdf_file]).to be_present
