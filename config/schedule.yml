@@ -98,3 +98,9 @@ captain_auto_resolve_scheduler_job:
   cron: '*/5 * * * *'
   class: 'Captain::AutoResolveSchedulerJob'
   queue: scheduled_jobs
+
+# refreshes stale Captain knowledge base documents once a day
+captain_document_sync_scheduler_job:
+  cron: '0 3 * * *'
+  class: 'Captain::DocumentSyncSchedulerJob'
+  queue: scheduled_jobs

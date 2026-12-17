@@ -30,6 +30,12 @@ class Captain::Assistant::ReplyPostProcessor
   end
 
   def error_handoff(tracker:, reason:)
+    if @conversation.blank?
+      tracker.record_handoff(reason_category: 'tool_failure')
+      tracker.record_handoff_action(from_title: @assistant.name, to_title: 'Human agent', reason: reason)
+      return
+    end
+
     Captain::Tools::HandoffTool.new(@assistant, conversation: @conversation, tracker: tracker)
                                .execute(reason: reason, reason_category: 'tool_failure')
   rescue StandardError => e

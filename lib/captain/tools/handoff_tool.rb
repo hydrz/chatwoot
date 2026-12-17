@@ -32,13 +32,15 @@ class Captain::Tools::HandoffTool < RubyLLM::Tool
     # changes (e.g. a display_id assigned locally); with_lock cannot run
     # on a dirty record, so resync with the persisted state first.
     @conversation.reload if @conversation.changed?
-    @conversation.with_lock do
+    result = @conversation.with_lock do
       if @conversation.pending?
         perform_handoff(reason, category)
       else
         'Conversation has already been handed off'
       end
     end
+    @tracker&.record_tool_result(name, result)
+    result
   end
 
   private
@@ -49,6 +51,7 @@ class Captain::Tools::HandoffTool < RubyLLM::Tool
     @conversation.bot_handoff!
     record_handoff_outcome(category)
     @tracker&.record_handoff(reason_category: category)
+    @tracker&.record_handoff_action(from_title: @assistant.name, to_title: 'Human agent', reason: reason.presence || category)
     'Conversation handed off to a human agent'
   end
 

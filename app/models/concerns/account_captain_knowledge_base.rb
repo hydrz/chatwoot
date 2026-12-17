@@ -14,6 +14,7 @@ module AccountCaptainKnowledgeBase
     has_many :captain_custom_tools, class_name: 'Captain::CustomTool', dependent: :destroy_async
     has_many :captain_agent_sessions, class_name: 'Captain::AgentSession', dependent: :destroy_async
     has_many :captain_message_reports, class_name: 'Captain::MessageReport', dependent: :destroy_async
+    has_many :captain_mcp_servers, class_name: 'Captain::McpServer', dependent: :destroy_async
     has_many :conversation_outcomes, dependent: :destroy_async
   end
 

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_14_130124) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_17_000001) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -586,6 +586,27 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_14_130124) do
     t.index ["account_id"], name: "index_captain_mcp_tools_on_account_id"
     t.index ["captain_name"], name: "index_captain_mcp_tools_on_captain_name", unique: true
     t.index ["mcp_server_id", "name"], name: "index_captain_mcp_tools_on_mcp_server_id_and_name", unique: true
+  end
+
+  create_table "captain_mcp_tool_calls", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "assistant_id"
+    t.bigint "mcp_server_id", null: false
+    t.bigint "mcp_tool_id"
+    t.bigint "agent_session_id"
+    t.bigint "conversation_id"
+    t.string "name", null: false
+    t.jsonb "arguments", default: {}, null: false
+    t.text "result"
+    t.string "status", default: "completed", null: false
+    t.text "error"
+    t.integer "duration_ms"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "created_at"], name: "index_captain_mcp_tool_calls_on_account_id_and_created_at"
+    t.index ["agent_session_id"], name: "index_captain_mcp_tool_calls_on_agent_session_id"
+    t.index ["mcp_server_id", "created_at"], name: "index_captain_mcp_tool_calls_on_mcp_server_id_and_created_at"
+    t.index ["mcp_tool_id"], name: "index_captain_mcp_tool_calls_on_mcp_tool_id"
   end
 
   create_table "captain_message_reports", force: :cascade do |t|

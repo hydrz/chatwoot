@@ -7,6 +7,10 @@ class Captain::FaqSuggestionPolicy < ApplicationPolicy
     true
   end
 
+  def drilldown?
+    true
+  end
+
   def update?
     true
   end

@@ -21,10 +21,17 @@ class Captain::Tools::FaqLookupTool < RubyLLM::Tool
     @tracker&.record_tool_call(name, { 'query' => query })
     embedding = Captain::Llm::EmbeddingService.new.call(query)
     responses = search_responses(embedding)
-    return "No relevant FAQs found for: #{query}" if responses.empty?
-
-    @tracker&.record_faq_responses(responses)
-    format_responses(responses)
+    result = if responses.empty?
+               "No relevant FAQs found for: #{query}"
+             else
+               @tracker&.record_faq_responses(responses)
+               format_responses(responses)
+             end
+    @tracker&.record_tool_result(name, result)
+    result
+  rescue StandardError => e
+    @tracker&.record_failed_tool_result(name, e)
+    raise e
   end
 
   private

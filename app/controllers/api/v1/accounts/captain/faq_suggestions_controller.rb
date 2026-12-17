@@ -2,7 +2,7 @@ class Api::V1::Accounts::Captain::FaqSuggestionsController < Api::V1::Accounts::
   PER_PAGE = 25
 
   before_action -> { check_authorization(Captain::FaqSuggestion) }
-  before_action :set_suggestion, only: [:show, :update, :approve, :dismiss]
+  before_action :set_suggestion, only: [:show, :update, :approve, :dismiss, :drilldown]
 
   def index
     scope = filtered_suggestions
@@ -17,6 +17,16 @@ class Api::V1::Accounts::Captain::FaqSuggestionsController < Api::V1::Accounts::
 
   def show
     render json: suggestion_payload(@suggestion, include_observations: true)
+  end
+
+  def drilldown
+    scope = @suggestion.faq_observations.includes(:conversation).order(:created_at, :id)
+    page = current_page
+    observations = scope.limit(PER_PAGE).offset((page - 1) * PER_PAGE).to_a
+    render json: {
+      payload: observations.map { |observation| observation_payload(observation) },
+      meta: { current_page: page, total_count: scope.count }
+    }
   end
 
   def update
@@ -122,22 +132,26 @@ class Api::V1::Accounts::Captain::FaqSuggestionsController < Api::V1::Accounts::
 
   def observations_payload(suggestion)
     suggestion.faq_observations.includes(:conversation).order(:created_at, :id).map do |observation|
-      {
-        id: observation.id,
-        conversation_id: observation.conversation_id,
-        faq_suggestion_id: observation.faq_suggestion_id,
-        generated_question: observation.generated_question,
-        generated_answer: observation.generated_answer,
-        language: observation.language,
-        status: observation.status,
-        conversation: {
-          id: observation.conversation.id,
-          display_id: observation.conversation.display_id
-        },
-        created_at: observation.created_at.to_i,
-        updated_at: observation.updated_at.to_i
-      }
+      observation_payload(observation)
     end
+  end
+
+  def observation_payload(observation)
+    {
+      id: observation.id,
+      conversation_id: observation.conversation_id,
+      faq_suggestion_id: observation.faq_suggestion_id,
+      generated_question: observation.generated_question,
+      generated_answer: observation.generated_answer,
+      language: observation.language,
+      status: observation.status,
+      conversation: {
+        id: observation.conversation.id,
+        display_id: observation.conversation.display_id
+      },
+      created_at: observation.created_at.to_i,
+      updated_at: observation.updated_at.to_i
+    }
   end
 
   def assistant_payload(assistant)

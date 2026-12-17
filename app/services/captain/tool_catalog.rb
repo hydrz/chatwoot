@@ -21,7 +21,23 @@ class Captain::ToolCatalog
         description: tool.description.to_s
       }
     end
+    mcp_tools_for(assistant).each { |tool| tools << tool }
     tools
+  end
+
+  def self.mcp_tools_for(assistant)
+    return [] unless assistant.respond_to?(:mcp_servers)
+
+    assistant.mcp_servers.enabled.active.includes(:mcp_tools).flat_map do |server|
+      server.mcp_tools.select(&:runtime_ready?).map do |tool|
+        definition = tool.approved_definition.to_h.stringify_keys
+        {
+          id: tool.captain_name,
+          title: definition['title'].presence || tool.name,
+          description: definition['description'].to_s
+        }
+      end
+    end
   end
 
   def self.custom_tools_for(assistant)

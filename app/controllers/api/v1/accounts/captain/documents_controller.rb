@@ -42,12 +42,8 @@ class Api::V1::Accounts::Captain::DocumentsController < Api::V1::Accounts::BaseC
     render json: document_payload(@document)
   end
 
-  # Phase 6 will populate document usage drilldown data.
   def drilldown
-    render json: {
-      payload: [],
-      meta: { current_page: current_page, total_count: 0, conversation_count: 0 }
-    }
+    render json: Captain::DocumentDrilldownService.new(document: @document, page: params[:page]).perform
   end
 
   private
@@ -176,6 +172,7 @@ class Api::V1::Accounts::Captain::DocumentsController < Api::V1::Accounts::BaseC
 
     counts.fetch(document.id, 0)
   end
+
 
   def attachment_url(attachment)
     return unless attachment.attached?

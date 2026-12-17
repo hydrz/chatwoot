@@ -23,6 +23,11 @@ class Captain::Tools::ScenarioHandoffTool < RubyLLM::Tool
     parameters.merge!(arguments.stringify_keys) if arguments.is_a?(Hash)
     parameters.merge!(keyword_arguments.stringify_keys)
     @tracker&.record_tool_call(name, parameters)
-    @runner.delegate_to_scenario(@scenario)
+    result = @runner.delegate_to_scenario(@scenario)
+    @tracker&.record_tool_result(name, result)
+    result
+  rescue StandardError => e
+    @tracker&.record_failed_tool_result(name, e)
+    raise e
   end
 end

@@ -113,6 +113,7 @@ Rails.application.routes.draw do
             resources :faq_suggestions, only: [:index, :show, :update] do
               post :approve, on: :member
               post :dismiss, on: :member
+              get :drilldown, on: :member
             end
             resources :message_reports, only: [:create]
             resources :bulk_actions, only: [:create]

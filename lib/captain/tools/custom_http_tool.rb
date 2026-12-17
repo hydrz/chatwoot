@@ -43,9 +43,11 @@ class Captain::Tools::CustomHttpTool < RubyLLM::Tool
     @tracker&.record_tool_call(name, parameters)
     executor = Captain::CustomToolHttpExecutor.new(tool: @custom_tool, parameters: parameters)
     result = executor.perform
-    output = executor.render_response_template(result[:body])
-    output.to_s[0, MAX_RESPONSE_LENGTH]
+    output = executor.render_response_template(result[:body]).to_s[0, MAX_RESPONSE_LENGTH]
+    @tracker&.record_tool_result(name, output)
+    output
   rescue StandardError => e
+    @tracker&.record_failed_tool_result(name, e)
     "Custom tool error: #{e.message}"
   end
 
