@@ -8,6 +8,8 @@ module AccountCaptainKnowledgeBase
     has_many :captain_assistants, class_name: 'Captain::Assistant', dependent: :destroy_async
     has_many :captain_assistant_responses, class_name: 'Captain::AssistantResponse', dependent: :destroy_async
     has_many :captain_documents, class_name: 'Captain::Document', dependent: :destroy_async
+    has_many :captain_faq_suggestions, class_name: 'Captain::FaqSuggestion', dependent: :destroy_async
+    has_many :captain_faq_observations, class_name: 'Captain::FaqObservation', dependent: :destroy_async
   end
 
   def increment_captain_response_usage
