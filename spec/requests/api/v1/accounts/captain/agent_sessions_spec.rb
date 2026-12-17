@@ -18,15 +18,16 @@ RSpec.describe 'Api::V1::Accounts::Captain::AgentSessions', type: :request do
                                          name: 'Password Guide', external_link: 'https://docs.example.com/password')
     faq = create(:captain_assistant_response, account: account, assistant: assistant, question: 'Reset password?')
     scenario = create(:captain_scenario, account: account, assistant: assistant, title: 'Billing')
+    run_context = [
+      { 'role' => 'assistant', 'agent_name' => 'chatwoot_assistant',
+        'tool_calls' => [{ 'name' => 'faq_lookup', 'arguments' => { 'query' => 'x' } }] },
+      { 'role' => 'meta', 'final_action' => 'replied' }
+    ]
     session = create(:captain_agent_session, account: account, assistant: assistant, subject: conversation,
                                              result: message, llm_model: 'gpt-6-luna',
                                              cited_document_ids: [document.id], document_ids: [document.id],
                                              faq_ids: [faq.id], used_faq_ids: [faq.id], scenario_ids: [scenario.id],
-                                             run_context: [
-                                              { 'role' => 'assistant', 'agent_name' => 'chatwoot_assistant',
-                                                'tool_calls' => [{ 'name' => 'faq_lookup', 'arguments' => { 'query' => 'x' } }] },
-                                              { 'role' => 'meta', 'final_action' => 'replied' }
-                                            ])
+                                             run_context: run_context)
 
     get "/api/v1/accounts/#{account.id}/captain/agent_sessions/#{message.id}",
         headers: agent.create_new_auth_token, as: :json
