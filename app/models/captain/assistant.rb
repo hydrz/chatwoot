@@ -143,15 +143,21 @@ class Captain::Assistant < ApplicationRecord
   end
 
   def validate_help_center_portal_ids
-    raw = config_value(:help_center_portal_ids, [])
-    return if raw.nil? || raw == []
-    return errors.add(:config, :invalid) unless raw.is_a?(Array)
-
-    ids = raw.map { |id| Integer(id, exception: false) }
-    return errors.add(:config, :invalid) if ids.any?(&:nil?) || ids.any? { |id| id <= 0 }
+    ids = validated_help_center_portal_ids
+    return if ids == :empty
+    return errors.add(:config, :invalid) if ids == :invalid
     return if account.blank? || account.portals.where(id: ids).count == ids.uniq.size
 
     errors.add(:config, :invalid)
+  end
+
+  def validated_help_center_portal_ids
+    raw = config_value(:help_center_portal_ids, [])
+    return :empty if raw.nil? || raw == []
+    return :invalid unless raw.is_a?(Array)
+
+    ids = raw.map { |id| Integer(id, exception: false) }
+    ids.any?(&:nil?) || ids.any? { |id| id <= 0 } ? :invalid : ids
   end
 
   def config_value(key, default)

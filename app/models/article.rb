@@ -38,8 +38,7 @@ class Article < ApplicationRecord
   include PgSearch::Model
   include LlmFormattable
   include ArticleEventDispatcher
-  include ArticleVersionable
-  include ArticleCaptain
+  include ArticleVersionable, ArticleCaptain
 
   has_many :associated_articles,
            class_name: :Article,

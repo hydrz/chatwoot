@@ -56,7 +56,7 @@ class Copilot::Tools::WebSearchTool < RubyLLM::Tool
       next if title.blank? && url.blank?
 
       description = result['description'].to_s.strip
-      ["Web result:", "Title: #{title}", "URL: #{url}", "Description: #{description}"].join("\n")
+      ['Web result:', "Title: #{title}", "URL: #{url}", "Description: #{description}"].join("\n")
     end.join("\n\n")
   end
 end

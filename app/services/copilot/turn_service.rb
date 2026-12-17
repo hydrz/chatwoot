@@ -1,14 +1,14 @@
 class Copilot::TurnService
   RUN_TYPE = 'Copilot::Runs::Chat'.freeze
 
-  def initialize(thread:, account:, user:, message:, conversation_id: nil, assistant_id: nil, request_type: nil)
+  def initialize(thread:, account:, user:, message:, context: {})
     @thread = thread
     @account = account
     @user = user
     @message = message.to_s
-    @conversation_id = conversation_id
-    @assistant_id = assistant_id
-    @request_type = request_type
+    @conversation_id = context[:conversation_id]
+    @assistant_id = context[:assistant_id]
+    @request_type = context[:request_type]
   end
 
   def perform

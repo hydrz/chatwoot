@@ -30,7 +30,7 @@ RSpec.describe Captain::ArticleSyncJob, type: :job do
     article = nil
     expect do
       article = create_published_article
-    end.to have_enqueued_job(Captain::ArticleSyncJob).with(kind_of(Integer))
+    end.to have_enqueued_job(described_class).with(kind_of(Integer))
     run_article_jobs
 
     document = assistant.documents.sole
@@ -38,7 +38,13 @@ RSpec.describe Captain::ArticleSyncJob, type: :job do
     expect(document.external_link).to eq("https://docs.example.com/hc/#{portal.slug}/articles/#{article.slug}")
     expect(document.content).to include('Use the link.')
     expect(document.metadata['article_id']).to eq(article.id)
-    response = document.assistant_responses.sole
+  end
+
+  it 'creates FAQ responses with embeddings for bound assistants only' do
+    create_published_article
+    run_article_jobs
+
+    response = assistant.documents.sole.assistant_responses.sole
     expect(response.question).to eq('How do I reset it?')
     expect(response.embedding).to be_present
     expect(unbound_assistant.documents).to be_empty
@@ -52,7 +58,7 @@ RSpec.describe Captain::ArticleSyncJob, type: :job do
     fake_chat.reply_content = [{ question: 'New question?', answer: 'New answer.' }].to_json
     expect do
       article.update!(title: 'New title', content: '<p>Updated body.</p>')
-    end.to have_enqueued_job(Captain::ArticleSyncJob).with(article.id)
+    end.to have_enqueued_job(described_class).with(article.id)
     run_article_jobs
 
     expect(assistant.documents.count).to eq(1)
@@ -70,8 +76,8 @@ RSpec.describe Captain::ArticleSyncJob, type: :job do
 
     expect do
       article.update!(status: :archived)
-    end.to have_enqueued_job(Captain::ArticleSyncJob).with(article.id)
-    perform_enqueued_jobs(only: Captain::ArticleSyncJob)
+    end.to have_enqueued_job(described_class).with(article.id)
+    perform_enqueued_jobs(only: described_class)
 
     expect(Captain::Document.exists?(document.id)).to be(false)
     expect(Captain::AssistantResponse.where(documentable_type: 'Captain::Document', documentable_id: document.id)).to be_empty
@@ -85,8 +91,8 @@ RSpec.describe Captain::ArticleSyncJob, type: :job do
 
     expect do
       article.destroy!
-    end.to have_enqueued_job(Captain::ArticleSyncJob).with(article.id)
-    perform_enqueued_jobs(only: Captain::ArticleSyncJob)
+    end.to have_enqueued_job(described_class).with(article.id)
+    perform_enqueued_jobs(only: described_class)
 
     expect(Captain::Document.exists?(document.id)).to be(false)
   end

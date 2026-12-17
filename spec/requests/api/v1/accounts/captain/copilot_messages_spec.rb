@@ -42,9 +42,17 @@ RSpec.describe 'Api::V1::Accounts::Captain::CopilotMessages', type: :request do
       expect(response).to have_http_status(:ok)
       expect(json_response[:message_type]).to eq('user')
       expect(thread.reload.title).to include('Please summarize this chat')
-      user_message, assistant_message = thread.messages.order(:id).last(2)
+      assistant_message = thread.messages.order(:id).last
       expect(assistant_message).to be_assistant
       expect(assistant_message.message['content']).to eq('')
+    end
+
+    it 'stores the conversation context on the queued run' do
+      conversation = create(:conversation, account: account, status: :open)
+
+      post_message(message: 'Please summarize this chat', conversation_id: conversation.id)
+
+      user_message, assistant_message = thread.messages.order(:id).last(2)
       run = thread.runs.last
       expect(run.status).to eq('queued')
       expect(run.context['conversation_id']).to eq(conversation.id)

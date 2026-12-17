@@ -49,13 +49,8 @@ class Api::V1::Accounts::Captain::CopilotThreadsController < Api::V1::Accounts::
 
   def run_turn(thread, attrs, message)
     Copilot::TurnService.new(
-      thread: thread,
-      account: Current.account,
-      user: Current.user,
-      message: message,
-      conversation_id: attrs[:conversation_id],
-      assistant_id: attrs[:assistant_id],
-      request_type: attrs[:request_type]
+      thread: thread, account: Current.account, user: Current.user, message: message,
+      context: { conversation_id: attrs[:conversation_id], assistant_id: attrs[:assistant_id], request_type: attrs[:request_type] }
     ).perform
   end
 

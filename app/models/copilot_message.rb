@@ -7,7 +7,7 @@ class CopilotMessage < ApplicationRecord
 
   belongs_to :account
   belongs_to :copilot_thread
-  has_one :run, class_name: 'CopilotRun', foreign_key: :copilot_message_id, inverse_of: :message
+  has_one :run, class_name: 'CopilotRun', dependent: :destroy, inverse_of: :message
 
   validate :validate_message_payload
 
