@@ -1,13 +1,15 @@
 class Captain::Assistant::SessionRecorder
-  def initialize(assistant:, conversation:, model:, tracker:)
+  def initialize(assistant:, conversation:, model:, tracker:, source: 'conversation')
     @assistant = assistant
     @conversation = conversation
     @model = model
     @tracker = tracker
+    @source = source
   end
 
   def perform
-    return if @conversation.blank? || @assistant.blank? || @tracker.blank?
+    return if @assistant.blank? || @tracker.blank?
+    return if @conversation.blank? && @source != 'playground'
 
     Captain::AgentSession.create!(session_attributes)
   rescue StandardError => e
@@ -22,7 +24,7 @@ class Captain::Assistant::SessionRecorder
       account: @assistant.account,
       assistant: @assistant,
       user: Current.user.is_a?(User) ? Current.user : nil,
-      subject: @conversation,
+      subject: subject,
       session_type: :assistant,
       llm_model: @model,
       faq_ids: @tracker.faq_ids.uniq,
@@ -32,5 +34,9 @@ class Captain::Assistant::SessionRecorder
       scenario_ids: @tracker.scenario_ids.uniq,
       run_context: @tracker.run_context
     }
+  end
+
+  def subject
+    @conversation.presence || @assistant
   end
 end

@@ -1,13 +1,17 @@
 class Captain::Assistant::PromptBuilder
-  def initialize(assistant:, include_scenarios: true)
+  def initialize(assistant:, include_scenarios: true, response_guidelines: nil, guardrails: nil, knowledge_text: nil)
     @assistant = assistant
     @include_scenarios = include_scenarios
+    @response_guidelines = response_guidelines
+    @guardrails = guardrails
+    @knowledge_text = knowledge_text
   end
 
   def perform
     sections = [base_prompt]
     append_guidelines(sections)
     append_guardrails(sections)
+    append_knowledge(sections)
     append_scenarios(sections) if @include_scenarios
     sections.join("\n\n")
   end
@@ -28,17 +32,23 @@ class Captain::Assistant::PromptBuilder
   end
 
   def append_guidelines(sections)
-    guidelines = Array(@assistant.response_guidelines).compact_blank
+    guidelines = Array(@response_guidelines.nil? ? @assistant.response_guidelines : @response_guidelines).compact_blank
     return if guidelines.empty?
 
     sections << "Response guidelines:\n#{guidelines.map { |guideline| "- #{guideline}" }.join("\n")}"
   end
 
   def append_guardrails(sections)
-    guardrails = Array(@assistant.guardrails).compact_blank
+    guardrails = Array(@guardrails.nil? ? @assistant.guardrails : @guardrails).compact_blank
     return if guardrails.empty?
 
     sections << "Guardrails:\n#{guardrails.map { |guardrail| "- #{guardrail}" }.join("\n")}"
+  end
+
+  def append_knowledge(sections)
+    return if @knowledge_text.blank?
+
+    sections << "Temporary knowledge:\n#{@knowledge_text}"
   end
 
   def append_scenarios(sections)

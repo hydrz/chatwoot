@@ -16,4 +16,10 @@ class Captain::AgentSession < ApplicationRecord
     entry = entries.reverse.find { |item| item.is_a?(Hash) && item.key?('final_action') }
     entry&.[]('final_action')
   end
+
+  def source
+    entries = Array(run_context)
+    entry = entries.reverse.find { |item| item.is_a?(Hash) && item.key?('source') }
+    entry&.[]('source') || 'conversation'
+  end
 end

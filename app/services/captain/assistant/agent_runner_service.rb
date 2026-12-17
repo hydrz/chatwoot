@@ -2,13 +2,16 @@ class Captain::Assistant::AgentRunnerService
   MAX_RESPONSE_LENGTH = 10_000
   MAIN_AGENT_NAME = 'chatwoot_assistant'.freeze
 
-  attr_reader :agent_session
+  attr_reader :agent_session, :tracker, :model
 
-  def initialize(assistant:, conversation:, source: 'conversation')
+  def initialize(assistant:, conversation: nil, source: 'conversation', playground_config: nil)
     @assistant = assistant
     @conversation = conversation
     @source = source
+    @playground_config = playground_config
     @agent_session = nil
+    @tracker = nil
+    @model = nil
   end
 
   def perform
@@ -22,7 +25,7 @@ class Captain::Assistant::AgentRunnerService
     @history = history
     @model = resolve_model
     @post_processor = Captain::Assistant::ReplyPostProcessor.new(assistant: @assistant, conversation: @conversation, model: @model)
-    @tracker = Captain::Assistant::RunTracker.new(agent_name: MAIN_AGENT_NAME)
+    @tracker = Captain::Assistant::RunTracker.new(agent_name: MAIN_AGENT_NAME, source: @source)
     content = generate_with_postprocessing
     @tracker.record_final_response(content)
     record_session
@@ -49,7 +52,7 @@ class Captain::Assistant::AgentRunnerService
     retried = false
     loop do
       reset_attempt_state
-      @tracker = Captain::Assistant::RunTracker.new(agent_name: MAIN_AGENT_NAME)
+      @tracker = Captain::Assistant::RunTracker.new(agent_name: MAIN_AGENT_NAME, source: @source)
       content = run_chat.to_s
       if @post_processor.leaked_tool_call?(content)
         return handle_persistent_leak if retried
@@ -118,30 +121,27 @@ class Captain::Assistant::AgentRunnerService
   end
 
   def runner_tools(scenario: nil, allow_scenarios: true)
-    tools = [
-      Captain::Tools::FaqLookupTool.new(@assistant, tracker: @tracker),
-      Captain::Tools::HandoffTool.new(@assistant, conversation: @conversation, tracker: @tracker)
-    ]
-    tools.concat(custom_tools(scenario: scenario))
-    tools.concat(scenario_tools) if allow_scenarios && scenario.nil?
-    tools
+    Captain::Assistant::RunnerToolBuilder.new(
+      assistant: @assistant,
+      conversation: @conversation,
+      tracker: @tracker,
+      options: { runner: self, source: @source, playground_config: playground_config }
+    ).build(scenario: scenario, allow_scenarios: allow_scenarios)
   end
 
-  def custom_tools(scenario: nil)
-    tools = Captain::ToolCatalog.custom_tools_for(@assistant)
-    tools = tools.select { |tool| Array(scenario.tools).include?(tool.slug) } if scenario
-    tools.map { |tool| Captain::Tools::CustomHttpTool.new(tool, tracker: @tracker) }
+  def playground?
+    @source.to_s == 'playground'
   end
 
-  def scenario_tools
-    @assistant.scenarios.enabled.order(:id).map do |scenario|
-      Captain::Tools::ScenarioHandoffTool.new(scenario, runner: self, tracker: @tracker)
-    end
+  def playground_config
+    return {} unless playground?
+
+    @playground_config.respond_to?(:to_h) ? @playground_config.to_h.stringify_keys : {}
   end
 
   def record_session
     @agent_session = Captain::Assistant::SessionRecorder.new(
-      assistant: @assistant, conversation: @conversation, model: @model, tracker: @tracker
+      assistant: @assistant, conversation: @conversation, model: @model, tracker: @tracker, source: @source
     ).perform
   end
 
@@ -154,10 +154,18 @@ class Captain::Assistant::AgentRunnerService
   end
 
   def build_message_history
+    return [] if @conversation.blank?
+
     Captain::Conversation::MessageHistoryBuilderService.new(conversation: @conversation).perform
   end
 
   def system_prompt(include_scenarios: true)
-    Captain::Assistant::PromptBuilder.new(assistant: @assistant, include_scenarios: include_scenarios).perform
+    options = { assistant: @assistant, include_scenarios: include_scenarios }
+    if playground?
+      options[:response_guidelines] = playground_config['response_guidelines'] if playground_config.key?('response_guidelines')
+      options[:guardrails] = playground_config['guardrails'] if playground_config.key?('guardrails')
+      options[:knowledge_text] = playground_config['knowledge_text'] if playground_config.key?('knowledge_text')
+    end
+    Captain::Assistant::PromptBuilder.new(**options).perform
   end
 end
