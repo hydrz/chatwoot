@@ -29,9 +29,9 @@ RSpec.describe Captain::FaqSuggestion, type: :model do
       open_suggestion = create(:captain_faq_suggestion, assistant: assistant)
       dismissed_suggestion = create(:captain_faq_suggestion, assistant: assistant, status: :dismissed)
       other_assistant = create(:captain_assistant, account: account)
-      create(:captain_faq_suggestion, assistant: other_assistant)
+      other_open_suggestion = create(:captain_faq_suggestion, assistant: other_assistant)
 
-      expect(described_class.open).to contain_exactly(open_suggestion)
+      expect(described_class.open).to contain_exactly(open_suggestion, other_open_suggestion)
       expect(described_class.for_assistant(assistant)).to contain_exactly(open_suggestion, dismissed_suggestion)
     end
 
