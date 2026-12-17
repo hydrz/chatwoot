@@ -29,9 +29,9 @@ class Captain::ContactAttributesService
 
   def definitions
     @definitions ||= @conversation.account.custom_attribute_definitions
-                                 .where(attribute_model: :contact_attribute)
-                                 .order(:id)
-                                 .to_a
+                                  .where(attribute_model: :contact_attribute)
+                                  .order(:id)
+                                  .to_a
   end
 
   def system_prompt
@@ -68,13 +68,19 @@ class Captain::ContactAttributesService
     parsed = attributes if attributes
     allowed_keys = definitions.map(&:attribute_key)
     parsed.each_with_object({}) do |(key, value), result|
-      key = key.to_s
-      next unless allowed_keys.include?(key)
-      next if value.nil?
-      next if value.is_a?(String) && value.strip.empty?
-      next if value == 'null'
-
-      result[key] = value
+      add_attribute(result, key, value, allowed_keys)
     end
+  end
+
+  def add_attribute(result, key, value, allowed_keys)
+    key = key.to_s
+    return unless allowed_keys.include?(key)
+    return if blank_value?(value)
+
+    result[key] = value
+  end
+
+  def blank_value?(value)
+    value.nil? || value == 'null' || (value.is_a?(String) && value.strip.empty?)
   end
 end

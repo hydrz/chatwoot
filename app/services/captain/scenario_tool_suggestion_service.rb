@@ -48,9 +48,8 @@ class Captain::ScenarioToolSuggestionService
     return [] unless parsed.is_a?(Array)
 
     tools_by_id = tools.index_by { |tool| tool[:id] }
-    Array(parsed).filter_map do |item|
-      build_suggestion(item, tools_by_id)
-    end.uniq { |suggestion| suggestion[:tool_id] }
+    suggestions = Array(parsed).filter_map { |item| build_suggestion(item, tools_by_id) }
+    suggestions.uniq { |suggestion| suggestion[:tool_id] }
   end
 
   def build_suggestion(item, tools_by_id)
@@ -67,15 +66,14 @@ class Captain::ScenarioToolSuggestionService
   end
 
   def suggestion_parts(item)
-    if item.is_a?(String)
-      [item, nil]
-    elsif item.is_a?(Hash)
-      tool_id = item['tool_id'] || item[:tool_id] || item['toolId'] || item['id'] || item[:id]
-      phrase = item['phrase'] || item[:phrase]
-      [tool_id, phrase]
-    else
-      [nil, nil]
-    end
+    return [item, nil] if item.is_a?(String)
+    return [nil, nil] unless item.is_a?(Hash)
+
+    [hash_tool_id(item), item['phrase'] || item[:phrase]]
+  end
+
+  def hash_tool_id(item)
+    item['tool_id'] || item[:tool_id] || item['toolId'] || item['id'] || item[:id]
   end
 
   def resolve_phrase(phrase, tool)

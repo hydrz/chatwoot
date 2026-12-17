@@ -2,7 +2,7 @@ class Captain::ConversationOutcomeRecorder
   def initialize(assistant:, conversation:)
     @assistant = assistant
     @conversation = conversation
-    @outcome = nil
+    @current_outcome = nil
   end
 
   def record_reply!(at: Time.current)
@@ -37,12 +37,12 @@ class Captain::ConversationOutcomeRecorder
     outcome.save!
     outcome
   rescue ActiveRecord::RecordNotUnique
-    @outcome = nil
+    @current_outcome = nil
     retry
   end
 
   def current_outcome
-    @outcome ||= open_outcome || build_outcome
+    @current_outcome ||= open_outcome || build_outcome
   end
 
   def open_outcome
@@ -64,7 +64,7 @@ class Captain::ConversationOutcomeRecorder
   end
 
   def initial_episode?
-    !ConversationOutcome.where(account_id: @conversation.account_id, conversation_id: @conversation.id).exists?
+    !ConversationOutcome.exists?(account_id: @conversation.account_id, conversation_id: @conversation.id)
   end
 
   def normalize_reason_category(reason_category)

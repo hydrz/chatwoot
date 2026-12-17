@@ -86,26 +86,26 @@ class Api::V1::Accounts::Captain::AssistantsController < Api::V1::Accounts::Base
       guardrails: [],
       config: config_keys
     )
-    merge_raw_audience!(permitted)
-    permitted
+    result = permitted.to_h
+    audience = raw_audience
+    result['config'] = (result['config'] || {}).merge('audience' => audience) unless audience.nil?
+    result
   end
 
-  def merge_raw_audience!(permitted)
+  def raw_audience
     raw_config = params[:assistant][:config]
     return unless raw_config.respond_to?(:key?)
     return unless raw_config.key?(:audience) || raw_config.key?('audience')
 
     audience = raw_config[:audience]
-    audience = audience.to_unsafe_h.deep_stringify_keys if audience.respond_to?(:to_unsafe_h)
-    config = (permitted[:config] || {}).to_h
-    permitted[:config] = config.merge('audience' => audience)
+    audience.respond_to?(:to_unsafe_h) ? audience.to_unsafe_h.deep_stringify_keys : audience
   end
 
   def config_keys
     %i[
       product_name instructions temperature feature_faq feature_memory feature_citation
       feature_contact_attributes feature_document_auto_sync handoff_message resolution_message
-      welcome_message response_window audience auto_resolve_mode auto_resolve_after
+      welcome_message response_window auto_resolve_mode auto_resolve_after
       send_inactivity_resolution_message
     ]
   end

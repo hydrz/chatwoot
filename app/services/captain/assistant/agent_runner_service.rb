@@ -21,8 +21,8 @@ class Captain::Assistant::AgentRunnerService
 
     @history = history
     @model = resolve_model
-    @post_processor = ReplyPostProcessor.new(assistant: @assistant, conversation: @conversation, model: @model)
-    @tracker = RunTracker.new(agent_name: MAIN_AGENT_NAME)
+    @post_processor = Captain::Assistant::ReplyPostProcessor.new(assistant: @assistant, conversation: @conversation, model: @model)
+    @tracker = Captain::Assistant::RunTracker.new(agent_name: MAIN_AGENT_NAME)
     content = generate_with_postprocessing
     @tracker.record_final_response(content)
     record_session
@@ -49,7 +49,7 @@ class Captain::Assistant::AgentRunnerService
     retried = false
     loop do
       reset_attempt_state
-      @tracker = RunTracker.new(agent_name: MAIN_AGENT_NAME)
+      @tracker = Captain::Assistant::RunTracker.new(agent_name: MAIN_AGENT_NAME)
       content = run_chat.to_s
       if @post_processor.leaked_tool_call?(content)
         return handle_persistent_leak if retried
@@ -140,7 +140,7 @@ class Captain::Assistant::AgentRunnerService
   end
 
   def record_session
-    @agent_session = SessionRecorder.new(
+    @agent_session = Captain::Assistant::SessionRecorder.new(
       assistant: @assistant, conversation: @conversation, model: @model, tracker: @tracker
     ).perform
   end
@@ -158,6 +158,6 @@ class Captain::Assistant::AgentRunnerService
   end
 
   def system_prompt(include_scenarios: true)
-    PromptBuilder.new(assistant: @assistant, include_scenarios: include_scenarios).perform
+    Captain::Assistant::PromptBuilder.new(assistant: @assistant, include_scenarios: include_scenarios).perform
   end
 end

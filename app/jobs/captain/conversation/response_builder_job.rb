@@ -62,7 +62,7 @@ class Captain::Conversation::ResponseBuilderJob < ApplicationJob
   end
 
   def first_captain_public_reply?
-    !@conversation.messages.where(sender: @assistant, message_type: :outgoing, private: false).exists?
+    !@conversation.messages.exists?(sender: @assistant, message_type: :outgoing, private: false)
   end
 
   def record_reply_outcome

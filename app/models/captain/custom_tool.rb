@@ -39,7 +39,7 @@ class Captain::CustomTool < ApplicationRecord
   def unique_slug(base)
     candidate = base
     (2..6).each do |attempt|
-      return candidate unless slug_scope.where(slug: candidate).exists?
+      return candidate unless slug_scope.exists?(slug: candidate)
 
       candidate = "#{base.truncate(MAX_SLUG_LENGTH - 2, omission: '')}_#{attempt}"
     end
@@ -57,7 +57,7 @@ class Captain::CustomTool < ApplicationRecord
   def slug_unique_in_scope
     return if slug.blank? || account_id.blank?
 
-    errors.add(:slug, :taken) if slug_scope.where(slug: slug).exists?
+    errors.add(:slug, :taken) if slug_scope.exists?(slug: slug)
   end
 
   def assistant_belongs_to_account

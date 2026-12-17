@@ -1,6 +1,6 @@
 require 'rails_helper'
 
-RSpec.describe 'Captain auto resolve schedule' do
+RSpec.describe Captain::AutoResolveSchedulerJob do
   it 'registers the scheduler job in schedule.yml' do
     schedule = Sidekiq::Cron::Support.load_yaml(ERB.new(Rails.root.join('config/schedule.yml').read).result)
     entry = schedule['captain_auto_resolve_scheduler_job']

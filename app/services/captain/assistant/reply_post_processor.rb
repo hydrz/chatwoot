@@ -1,7 +1,7 @@
 class Captain::Assistant::ReplyPostProcessor
   MAX_RESPONSE_LENGTH = 10_000
   TOOL_CALL_LEAK_PATTERNS = [
-    /<\/?\s*tool_call\b/i,
+    %r{</?\s*tool_call\b}i,
     /<\|tool_call\|>/i,
     /"\s*(?:function_call|tool_calls?)\s*"\s*:/i,
     /\{\s*"name"\s*:\s*"[^"]+"\s*,\s*"arguments"\s*:/i,

@@ -2,7 +2,7 @@ require 'rails_helper'
 
 RSpec.describe Captain::AgentSession, type: :model do
   it 'stores the final action in the run context meta entry' do
-    session = build(:captain_agent_session, run_context: [
+    session = create(:captain_agent_session, run_context: [
                       { 'role' => 'assistant', 'agent_name' => 'chatwoot_assistant', 'tool_calls' => [] },
                       { 'role' => 'meta', 'final_action' => 'replied' }
                     ])

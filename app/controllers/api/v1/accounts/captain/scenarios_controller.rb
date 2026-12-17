@@ -44,7 +44,7 @@ class Api::V1::Accounts::Captain::ScenariosController < Api::V1::Accounts::BaseC
     ).perform
     render json: {
       suggestions: suggestions,
-      tool_ids: suggestions.map { |suggestion| suggestion[:tool_id] }
+      tool_ids: suggestions.pluck(:tool_id)
     }
   end
 

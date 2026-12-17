@@ -80,14 +80,22 @@ class Captain::ContactNotesService
   def structured_content(parsed)
     case parsed
     when Array
-      values = parsed.map { |item| item.is_a?(Hash) ? item.values.first : item }.compact
-      values.map(&:to_s).map(&:strip).reject(&:blank?).join("\n")
+      array_content(parsed)
     when Hash
-      value = parsed['note'] || parsed['content'] || parsed['facts']
-      value.is_a?(Array) ? value.join("\n") : value.to_s
+      hash_content(parsed)
     else
       parsed.to_s
     end
+  end
+
+  def array_content(parsed)
+    values = parsed.filter_map { |item| item.is_a?(Hash) ? item.values.first : item }
+    values.map(&:to_s).map(&:strip).reject(&:blank?).join("\n")
+  end
+
+  def hash_content(parsed)
+    value = parsed['note'] || parsed['content'] || parsed['facts']
+    value.is_a?(Array) ? value.join("\n") : value.to_s
   end
 
   def no_content?(text)

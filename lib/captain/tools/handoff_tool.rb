@@ -84,7 +84,7 @@ class Captain::Tools::HandoffTool < RubyLLM::Tool
 
   def record_handoff_outcome(category)
     Captain::ConversationOutcomeRecorder.new(assistant: @assistant, conversation: @conversation)
-                                       .record_handoff!(reason_category: category)
+                                        .record_handoff!(reason_category: category)
   rescue StandardError => e
     Rails.logger.error("Failed to record Captain handoff outcome: #{e.message}")
   end

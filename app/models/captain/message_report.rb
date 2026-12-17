@@ -2,7 +2,7 @@ class Captain::MessageReport < ApplicationRecord
   self.table_name = 'captain_message_reports'
 
   belongs_to :account
-  belongs_to :conversation
+  belongs_to :conversation, class_name: '::Conversation'
   belongs_to :message
   belongs_to :user
 

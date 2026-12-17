@@ -31,7 +31,7 @@ RSpec.describe Captain::Tools::FaqLookupTool, type: :model do
                                                  external_link: 'http://10.0.0.5/internal', skip_processing: true)
     faq = build(:captain_assistant_response, assistant: assistant, account: account, documentable: pdf_document)
     private_faq = build(:captain_assistant_response, assistant: assistant, account: account,
-                                                        documentable: private_document)
+                                                     documentable: private_document)
     allow(Captain::AssistantResponse).to receive(:search).and_return([faq, private_faq])
 
     result = described_class.new(assistant).execute(query: 'help')

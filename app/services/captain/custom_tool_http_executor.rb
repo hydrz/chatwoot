@@ -11,7 +11,7 @@ class Captain::CustomToolHttpExecutor
   MAX_REDIRECTS = 3
   RAW_BODY_LIMIT = 20_000
   REDIRECT_CODES = [301, 302, 303, 307, 308].freeze
-  PLACEHOLDER_PATTERN = /\{\{\s*([\w.]+)\s*\}\}/.freeze
+  PLACEHOLDER_PATTERN = /\{\{\s*([\w.]+)\s*\}\}/
 
   def initialize(tool:, parameters: {})
     @tool = tool
@@ -23,7 +23,7 @@ class Captain::CustomToolHttpExecutor
     { status: response.code.to_i, body: response.body.to_s[0, RAW_BODY_LIMIT] }
   rescue Captain::PublicUrlValidator::InvalidUrlError => e
     raise Error, e.message
-  rescue Timeout::Error, Net::OpenTimeout, Net::ReadTimeout, SocketError, Errno::ECONNREFUSED,
+  rescue Timeout::Error, SocketError, Errno::ECONNREFUSED,
          OpenSSL::SSL::SSLError, HTTParty::Error => e
     raise Error, "Request failed: #{e.message}"
   end
@@ -132,8 +132,7 @@ class Captain::CustomToolHttpExecutor
   end
 
   def parse_response_body(body)
-    parsed = JSON.parse(body.to_s)
-    parsed
+    JSON.parse(body.to_s)
   rescue JSON::ParserError
     body.to_s
   end

@@ -80,11 +80,19 @@ class Captain::PublicUrlValidator
 
   def self.private_address?(address)
     ip = IPAddr.new(address)
-    return true if PRIVATE_RANGES.any? { |range| range.include?(ip) }
+    return true if private_range?(ip)
 
-    mapped = ip.ipv4_mapped if ip.ipv6? && ip.respond_to?(:ipv4_mapped)
-    mapped.present? && PRIVATE_RANGES.any? { |range| range.include?(mapped) }
+    mapped = mapped_ipv4(ip)
+    mapped.present? && private_range?(mapped)
   rescue IPAddr::InvalidAddressError
     false
+  end
+
+  def self.private_range?(ip)
+    PRIVATE_RANGES.any? { |range| range.include?(ip) }
+  end
+
+  def self.mapped_ipv4(ip)
+    ip.ipv4_mapped if ip.ipv6? && ip.respond_to?(:ipv4_mapped)
   end
 end

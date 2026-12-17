@@ -102,6 +102,6 @@ class Captain::Assistant::RunTracker
   def stringify_arguments(arguments)
     return {} unless arguments.is_a?(Hash)
 
-    arguments.to_h { |key, value| [key.to_s, value] }
+    arguments.transform_keys(&:to_s)
   end
 end

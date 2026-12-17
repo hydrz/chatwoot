@@ -32,7 +32,7 @@ RSpec.describe Captain::AudienceMatcher do
 
   it 'validates unknown operators and malformed trees' do
     expect(Captain::AudienceValidator.valid?(audience('source' => 'contact', 'attribute_key' => 'city',
-                                                     'operator' => 'equal_to'))).to be(false)
+                                                      'operator' => 'equal_to'))).to be(false)
     expect(Captain::AudienceValidator.valid?({ 'combinator' => 'all', 'conditions' => 'nope' })).to be(false)
     expect(Captain::AudienceValidator.valid?(
              audience('source' => 'contact', 'attribute_key' => 'city', 'operator' => 'equal_to', 'values' => ['上海'])

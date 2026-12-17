@@ -15,8 +15,8 @@ class Captain::Assistant < ApplicationRecord
   has_many :inboxes, through: :captain_inboxes
   has_many :scenarios, class_name: 'Captain::Scenario', dependent: :destroy_async
   has_many :custom_tools, class_name: 'Captain::CustomTool', dependent: :destroy_async
-  has_many :agent_sessions, class_name: 'Captain::AgentSession'
-  has_many :conversation_outcomes, class_name: 'ConversationOutcome'
+  has_many :agent_sessions, class_name: 'Captain::AgentSession', dependent: :destroy_async
+  has_many :conversation_outcomes, class_name: 'ConversationOutcome', dependent: :destroy_async
 
   validates :name, presence: true
   validates :description, presence: true, length: { maximum: DESCRIPTION_LENGTH_LIMIT }

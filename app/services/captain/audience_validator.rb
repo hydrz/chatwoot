@@ -45,7 +45,7 @@ class Captain::AudienceValidator
 
   def validate_condition(node)
     source = field(node, 'source')
-    add_error('invalid source') if source.present? && !SOURCES.include?(source.to_s)
+    add_error('invalid source') if source.present? && SOURCES.exclude?(source.to_s)
     attribute_key = field(node, 'attribute_key')
     add_error('attribute_key is required') unless attribute_key.is_a?(String) && attribute_key.present?
     operator = (field(node, 'operator') || field(node, 'filter_operator')).to_s

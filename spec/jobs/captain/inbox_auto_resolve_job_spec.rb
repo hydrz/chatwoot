@@ -19,7 +19,7 @@ RSpec.describe Captain::InboxAutoResolveJob, type: :job do
     allow(Llm::Config).to receive(:with_api_key).and_yield(fake_chat)
   end
 
-  def set_mode(mode)
+  def apply_mode(mode)
     assistant.update!(config: assistant.config.merge('auto_resolve_mode' => mode))
   end
 
@@ -43,7 +43,7 @@ RSpec.describe Captain::InboxAutoResolveJob, type: :job do
   end
 
   it 'resolves when evaluation returns resolve' do
-    set_mode('evaluated')
+    apply_mode('evaluated')
     fake_chat.reply_content = '{"outcome":"resolve"}'
 
     described_class.perform_now(inbox)
@@ -54,7 +54,7 @@ RSpec.describe Captain::InboxAutoResolveJob, type: :job do
   end
 
   it 'resolves and marks waiting_on_customer when evaluation returns waiting' do
-    set_mode('evaluated')
+    apply_mode('evaluated')
     fake_chat.reply_content = '{"outcome":"waiting"}'
 
     described_class.perform_now(inbox)
@@ -64,7 +64,7 @@ RSpec.describe Captain::InboxAutoResolveJob, type: :job do
   end
 
   it 'hands off when evaluation returns handoff' do
-    set_mode('evaluated')
+    apply_mode('evaluated')
     fake_chat.reply_content = '{"outcome":"handoff"}'
 
     described_class.perform_now(inbox)
@@ -76,7 +76,7 @@ RSpec.describe Captain::InboxAutoResolveJob, type: :job do
   end
 
   it 'skips a conversation that received a new message during evaluation' do
-    set_mode('evaluated')
+    apply_mode('evaluated')
     fake_chat.on_ask = lambda do |chat, _prompt|
       create(:message, conversation: conversation, inbox: inbox, account: account,
                        message_type: :incoming, content: 'Still here')
@@ -89,7 +89,7 @@ RSpec.describe Captain::InboxAutoResolveJob, type: :job do
   end
 
   it 'does nothing when auto resolve is disabled' do
-    set_mode('disabled')
+    apply_mode('disabled')
     expect(Llm::Config).not_to receive(:with_api_key)
 
     described_class.perform_now(inbox)

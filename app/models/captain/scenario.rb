@@ -40,7 +40,7 @@ class Captain::Scenario < ApplicationRecord
   end
 
   def tools_must_be_strings
-    return if tools.is_a?(Array) && tools.all? { |tool| tool.is_a?(String) }
+    return if tools.is_a?(Array) && tools.all?(String)
 
     errors.add(:tools, :invalid)
   end

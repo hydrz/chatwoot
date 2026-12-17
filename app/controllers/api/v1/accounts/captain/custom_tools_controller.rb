@@ -62,8 +62,7 @@ class Api::V1::Accounts::Captain::CustomToolsController < Api::V1::Accounts::Bas
     scope = Current.account.captain_custom_tools.order(updated_at: :desc, id: :desc)
     scope = scope.where(assistant_id: params[:assistant_id]) if params[:assistant_id].present?
     scope = filter_by_source(scope)
-    scope = filter_by_search(scope)
-    scope
+    filter_by_search(scope)
   end
 
   def filter_by_source(scope)

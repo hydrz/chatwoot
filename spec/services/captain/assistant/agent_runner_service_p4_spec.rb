@@ -173,11 +173,11 @@ RSpec.describe Captain::Assistant::AgentRunnerService, type: :service do
 
     it 'rewrites an overlong reply with the LLM' do
       fake_chat.on_ask = lambda do |chat, _prompt|
-        if chat.instructions.include?('Rewrite the customer support reply')
-          chat.reply_content = 'Short answer'
-        else
-          chat.reply_content = 'a' * 12_000
-        end
+        chat.reply_content = if chat.instructions.include?('Rewrite the customer support reply')
+                               'Short answer'
+                             else
+                               'a' * 12_000
+                             end
       end
 
       result = runner.generate_response(message_history: history)

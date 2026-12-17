@@ -1,6 +1,6 @@
 class Captain::AudienceMatcher
   CONTACT_STANDARD_KEYS = %w[name email phone_number identifier country_code city company_name created_at
-                              last_activity_at referer blocked].freeze
+                             last_activity_at referer blocked].freeze
   CONVERSATION_STANDARD_KEYS = %w[status priority assignee_id inbox_id team_id display_id campaign_id labels
                                   browser_language country_code referer created_at last_activity_at].freeze
 
@@ -43,23 +43,33 @@ class Captain::AudienceMatcher
     evaluate_operator(operator, value, condition_values(condition))
   end
 
+  OPERATOR_ALIASES = {
+    'is_present' => 'present', 'is_not_present' => 'not_present', 'contains' => 'includes'
+  }.freeze
+
   def evaluate_operator(operator, value, values)
-    case operator
-    when 'present', 'is_present'
+    case OPERATOR_ALIASES[operator] || operator
+    when 'present'
       present_value?(value)
-    when 'not_present', 'is_not_present'
+    when 'not_present'
       !present_value?(value)
-    when 'equal_to'
-      values.any? { |expected| equal_values?(value, expected) }
-    when 'not_equal_to'
-      values.none? { |expected| equal_values?(value, expected) }
-    when 'includes', 'contains'
-      values.any? { |expected| includes_value?(value, expected) }
-    when 'does_not_contain'
-      values.none? { |expected| includes_value?(value, expected) }
+    when 'equal_to', 'not_equal_to'
+      evaluate_equality(operator, value, values)
+    when 'includes', 'does_not_contain'
+      evaluate_inclusion(operator, value, values)
     else
       false
     end
+  end
+
+  def evaluate_equality(operator, value, values)
+    found = values.any? { |expected| equal_values?(value, expected) }
+    operator == 'equal_to' ? found : !found
+  end
+
+  def evaluate_inclusion(operator, value, values)
+    found = values.any? { |expected| includes_value?(value, expected) }
+    operator == 'does_not_contain' ? !found : found
   end
 
   def group?(node)
