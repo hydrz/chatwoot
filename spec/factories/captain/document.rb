@@ -4,6 +4,6 @@ FactoryBot.define do
     external_link { Faker::Internet.unique.url }
     content { Faker::Lorem.paragraphs.join("\n\n") }
     association :assistant, factory: :captain_assistant
-    association :account
+    account { assistant.account }
   end
 end

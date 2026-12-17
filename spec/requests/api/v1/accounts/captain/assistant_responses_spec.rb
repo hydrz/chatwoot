@@ -54,6 +54,22 @@ RSpec.describe 'Api::V1::Accounts::Captain::AssistantResponses', type: :request 
       expect(json_response[:payload]).to be_empty
     end
 
+    it 'filters responses by document_id' do
+      document = create(:captain_document, assistant: assistant, account: account, skip_processing: true)
+      document_response = create(:captain_assistant_response, assistant: assistant, account: account,
+                                                              documentable: document, question: 'From document?')
+
+      get "/api/v1/accounts/#{account.id}/captain/assistant_responses",
+          params: { document_id: document.id },
+          headers: agent.create_new_auth_token,
+          as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(json_response[:meta][:total_count]).to eq(1)
+      expect(json_response[:payload].first[:id]).to eq(document_response.id)
+      expect(json_response[:payload].first.dig(:documentable, :type)).to eq('Captain::Document')
+    end
+
     it 'returns unauthorized for unauthenticated requests' do
       get "/api/v1/accounts/#{account.id}/captain/assistant_responses", as: :json
 
