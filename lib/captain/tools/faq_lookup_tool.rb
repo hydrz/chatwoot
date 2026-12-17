@@ -6,9 +6,10 @@ class Captain::Tools::FaqLookupTool < RubyLLM::Tool
                query: { type: 'string', description: 'The customer question or topic to search for' }
              }
 
-  def initialize(assistant, tracker: nil)
+  def initialize(assistant, tracker: nil, top_k: nil)
     @assistant = assistant
     @tracker = tracker
+    @top_k = top_k
     super()
   end
 
@@ -19,7 +20,7 @@ class Captain::Tools::FaqLookupTool < RubyLLM::Tool
   def execute(query:)
     @tracker&.record_tool_call(name, { 'query' => query })
     embedding = Captain::Llm::EmbeddingService.new.call(query)
-    responses = Captain::AssistantResponse.search(@assistant, embedding).to_a
+    responses = search_responses(embedding)
     return "No relevant FAQs found for: #{query}" if responses.empty?
 
     @tracker&.record_faq_responses(responses)
@@ -27,6 +28,15 @@ class Captain::Tools::FaqLookupTool < RubyLLM::Tool
   end
 
   private
+
+  def search_responses(embedding)
+    scope = if @top_k
+              Captain::AssistantResponse.search(@assistant, embedding, limit: @top_k)
+            else
+              Captain::AssistantResponse.search(@assistant, embedding)
+            end
+    scope.to_a
+  end
 
   def format_responses(responses)
     responses.map do |response|

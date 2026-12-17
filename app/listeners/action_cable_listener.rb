@@ -20,22 +20,14 @@ class ActionCableListener < BaseListener
     account = Account.find_by(id: notification_data[:account_id])
     return if user.blank? || account.blank?
 
-    notification_finder = NotificationFinder.new(user, account)
-    tokens = [user.pubsub_token]
-    broadcast(account, tokens, NOTIFICATION_DELETED, {
-                notification: { id: notification_data[:id] },
-                unread_count: notification_finder.unread_count,
-                count: notification_finder.count
-              })
+    finder = NotificationFinder.new(user, account)
+    broadcast(account, [user.pubsub_token], NOTIFICATION_DELETED, { notification: { id: notification_data[:id] },
+                                                                    unread_count: finder.unread_count, count: finder.count })
   end
 
   def account_cache_invalidated(event)
     account = event.data[:account]
-    tokens = user_tokens(account, account.agents)
-
-    broadcast(account, tokens, ACCOUNT_CACHE_INVALIDATED, {
-                cache_keys: event.data[:cache_keys]
-              })
+    broadcast(account, user_tokens(account, account.agents), ACCOUNT_CACHE_INVALIDATED, { cache_keys: event.data[:cache_keys] })
   end
 
   def message_created(event)
@@ -76,9 +68,7 @@ class ActionCableListener < BaseListener
     account, inbox_members = ::Conversations::UnreadCounts::BroadcastScope.new(event).perform
     return if account.blank? || !account.feature_enabled?('conversation_unread_counts')
 
-    tokens = user_tokens(account, inbox_members)
-
-    broadcast(account, tokens, CONVERSATION_UNREAD_COUNT_CHANGED, {})
+    broadcast(account, user_tokens(account, inbox_members), CONVERSATION_UNREAD_COUNT_CHANGED, {})
   end
 
   def conversation_typing_on(event)
@@ -131,7 +121,20 @@ class ActionCableListener < BaseListener
     broadcast(account, [user.pubsub_token], CONVERSATION_MENTIONED, conversation.push_event_data)
   end
 
+  def copilot_message_created(event)
+    broadcast_copilot_message_event(event, COPILOT_MESSAGE_CREATED)
+  end
+
+  def copilot_message_updated(event)
+    broadcast_copilot_message_event(event, COPILOT_MESSAGE_UPDATED)
+  end
+
   private
+
+  def broadcast_copilot_message_event(event, event_name)
+    message = event.data[:message]
+    broadcast(message.account, [message.copilot_thread&.user&.pubsub_token].compact, event_name, message.push_event_data) if message.present?
+  end
 
   def broadcast_to_inbox_members(event, event_name, **metadata)
     conversation, account = extract_conversation_and_account(event)

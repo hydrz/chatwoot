@@ -102,11 +102,11 @@ class Api::V1::Accounts::Captain::AssistantsController < Api::V1::Accounts::Base
   end
 
   def config_keys
-    %i[
-      product_name instructions temperature feature_faq feature_memory feature_citation
-      feature_contact_attributes feature_document_auto_sync handoff_message resolution_message
-      welcome_message response_window auto_resolve_mode auto_resolve_after
-      send_inactivity_resolution_message
+    [
+      :product_name, :instructions, :temperature, :feature_faq, :feature_memory, :feature_citation,
+      :feature_contact_attributes, :feature_document_auto_sync, :handoff_message, :resolution_message,
+      :welcome_message, :response_window, :auto_resolve_mode, :auto_resolve_after,
+      :send_inactivity_resolution_message, { help_center_portal_ids: [] }
     ]
   end
 end

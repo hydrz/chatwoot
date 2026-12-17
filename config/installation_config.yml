@@ -270,6 +270,12 @@
   value: 1000
   locked: false
   type: number
+- name: CAPTAIN_COPILOT_LIMITS
+  display_title: 'Captain Copilot Limits'
+  description: 'JSON map of account id to monthly Copilot assistant message limit. Accounts without an entry are unlimited.'
+  value:
+  locked: false
+  type: code
 # End of Captain Config
 
 # ------- Context.dev Config ------- #

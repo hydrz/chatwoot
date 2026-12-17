@@ -138,11 +138,8 @@ class Captain::Documents::SimplePageCrawlService
   end
 
   def build_page(url, html)
-    document = Nokogiri::HTML(html)
-    title = page_title(document)
-    document.css('script, style, nav, footer, header, aside').remove
-    body = document.at('body') || document
-    markdown = ReverseMarkdown.convert(body.to_s).to_s.strip[0, MAX_CONTENT_LENGTH]
+    title = page_title(Nokogiri::HTML(html))
+    markdown = Captain::Documents::HtmlToMarkdownService.new(html, max_length: MAX_CONTENT_LENGTH).perform
     { external_link: self.class.normalize_url(url), name: title.presence || default_title(url), content: markdown }
   end
 

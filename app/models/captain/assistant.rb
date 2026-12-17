@@ -7,7 +7,7 @@ class Captain::Assistant < ApplicationRecord
   store_accessor :config, :instructions, :temperature, :feature_citation, :feature_faq, :feature_memory,
                  :product_name, :handoff_message, :welcome_message, :resolution_message, :response_window,
                  :audience, :auto_resolve_mode, :auto_resolve_after, :send_inactivity_resolution_message,
-                 :feature_contact_attributes
+                 :feature_contact_attributes, :help_center_portal_ids
 
   belongs_to :account
   has_many :assistant_responses, class_name: 'Captain::AssistantResponse', dependent: :destroy_async
@@ -17,12 +17,14 @@ class Captain::Assistant < ApplicationRecord
   has_many :custom_tools, class_name: 'Captain::CustomTool', dependent: :destroy_async
   has_many :agent_sessions, class_name: 'Captain::AgentSession', dependent: :destroy_async
   has_many :conversation_outcomes, class_name: 'ConversationOutcome', dependent: :destroy_async
+  has_many :documents, class_name: 'Captain::Document', dependent: :destroy_async
 
   validates :name, presence: true
   validates :description, presence: true, length: { maximum: DESCRIPTION_LENGTH_LIMIT }
   validates :account_id, presence: true
   validate :validate_auto_resolve_after
   validate :validate_audience_config
+  validate :validate_help_center_portal_ids
 
   scope :ordered, -> { order(created_at: :desc, id: :desc) }
 
@@ -92,6 +94,10 @@ class Captain::Assistant < ApplicationRecord
     config_value(:feature_contact_attributes, false)
   end
 
+  def help_center_portal_ids
+    Array(config_value(:help_center_portal_ids, [])).filter_map { |id| Integer(id, exception: false) }.uniq
+  end
+
   def response_guidelines
     self[:response_guidelines] || []
   end
@@ -134,6 +140,28 @@ class Captain::Assistant < ApplicationRecord
     return if Captain::AudienceValidator.valid?(audience)
 
     errors.add(:audience, :invalid)
+  end
+
+  def validate_help_center_portal_ids
+    ids = validated_help_center_portal_ids
+    return if ids == :empty
+    return errors.add(:config, :invalid) if ids == :invalid
+    return if account.blank? || account.portals.where(id: ids).count == ids.uniq.size
+
+    errors.add(:config, :invalid)
+  end
+
+  def validated_help_center_portal_ids
+    raw = config_value(:help_center_portal_ids, [])
+    return :empty if raw.nil? || raw == []
+    return :invalid unless raw.is_a?(Array)
+
+    ids = raw.map { |id| Integer(id, exception: false) }
+    invalid_portal_ids?(ids) ? :invalid : ids
+  end
+
+  def invalid_portal_ids?(ids)
+    ids.any?(&:nil?) || ids.any? { |id| id <= 0 }
   end
 
   def config_value(key, default)
