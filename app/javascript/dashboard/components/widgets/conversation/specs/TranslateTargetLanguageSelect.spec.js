@@ -44,6 +44,22 @@ const openSelect = async wrapper => {
   await nextTick();
 };
 
+const mockTriggerRect = (wrapper, rect) => {
+  wrapper.find('button').element.getBoundingClientRect = () => ({
+    x: rect.left,
+    y: 0,
+    top: 0,
+    bottom: 32,
+    width: rect.right - rect.left,
+    height: 32,
+    toJSON: () => ({}),
+    ...rect,
+  });
+};
+
+const panelElement = wrapper =>
+  wrapper.find('[role="listbox"]').element.closest('.z-50');
+
 const search = async (wrapper, value) => {
   await wrapper.find('input[type="search"]').setValue(value);
   await nextTick();
@@ -196,6 +212,29 @@ describe('TranslateTargetLanguageSelect', () => {
 
     expect(wrapper.emitted('update:modelValue')).toEqual([['pt_BR']]);
     expect(wrapper.find('[role="listbox"]').exists()).toBe(false);
+    wrapper.unmount();
+  });
+
+  it('aligns the panel to the inline end when the trigger is near the right edge', async () => {
+    const wrapper = mountSelect({ locale: 'en' });
+    mockTriggerRect(wrapper, { left: 800, right: 920 });
+    await openSelect(wrapper);
+
+    const panel = panelElement(wrapper);
+    expect(panel.classList.contains('ltr:right-0')).toBe(true);
+    expect(panel.classList.contains('ltr:left-0')).toBe(false);
+    expect(panel.classList.contains('max-w-[calc(100vw-1rem)]')).toBe(true);
+    wrapper.unmount();
+  });
+
+  it('aligns the panel to the inline start when opening left would overflow the viewport', async () => {
+    const wrapper = mountSelect({ locale: 'en' });
+    mockTriggerRect(wrapper, { left: 120, right: 240 });
+    await openSelect(wrapper);
+
+    const panel = panelElement(wrapper);
+    expect(panel.classList.contains('ltr:left-0')).toBe(true);
+    expect(panel.classList.contains('ltr:right-0')).toBe(false);
     wrapper.unmount();
   });
 
