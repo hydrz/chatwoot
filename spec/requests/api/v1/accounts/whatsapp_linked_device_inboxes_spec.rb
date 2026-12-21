@@ -68,7 +68,7 @@ RSpec.describe 'WhatsApp linked device inboxes API', type: :request do
                params: { name: 'Support' },
                headers: admin.create_new_auth_token,
                as: :json
-        end.not_to change { [Inbox.count, Channel::Whatsapp.count] }
+        end.not_to(change { [Inbox.count, Channel::Whatsapp.count] })
 
         expect(response).to have_http_status(:unprocessable_entity)
         expect(response.parsed_body['error']).to be_present
@@ -83,7 +83,7 @@ RSpec.describe 'WhatsApp linked device inboxes API', type: :request do
              params: { name: 'Support' },
              headers: admin.create_new_auth_token,
              as: :json
-      end.not_to change { [Inbox.count, Channel::Whatsapp.count] }
+      end.not_to(change { [Inbox.count, Channel::Whatsapp.count] })
 
       expect(response).to have_http_status(:unprocessable_entity)
       expect(response.parsed_body).to eq('error' => 'gateway down')
@@ -92,8 +92,7 @@ RSpec.describe 'WhatsApp linked device inboxes API', type: :request do
 
   describe 'GET /api/v1/accounts/:account_id/whatsapp_linked_device_inboxes/:id/connection' do
     it 'syncs the gateway state and returns the current QR code when not open' do
-      allow(client).to receive(:connection_state).with(instance_name)
-                                                  .and_return('instance' => { 'state' => 'connecting' })
+      allow(client).to receive(:connection_state).with(instance_name).and_return('instance' => { 'state' => 'connecting' })
       allow(client).to receive(:fetch_qr).with(instance_name).and_return('base64' => qr_base64)
 
       get "/api/v1/accounts/#{account.id}/whatsapp_linked_device_inboxes/#{inbox.id}/connection",
@@ -110,8 +109,7 @@ RSpec.describe 'WhatsApp linked device inboxes API', type: :request do
     end
 
     it 'syncs the phone number and omits the QR code when the instance is open' do
-      allow(client).to receive(:connection_state).with(instance_name)
-                                                  .and_return('instance' => { 'state' => 'open' })
+      allow(client).to receive(:connection_state).with(instance_name).and_return('instance' => { 'state' => 'open' })
       allow(client).to receive(:fetch_instances).and_return(
         [{ 'name' => instance_name, 'ownerJid' => '447546309637@s.whatsapp.net', 'profileName' => 'Support' }]
       )
