@@ -599,6 +599,9 @@ export default {
     accountId() {
       this.syncTranslationTargetLanguage();
     },
+    conversationId() {
+      this.syncTranslationTargetLanguage();
+    },
     currentChat(conversation, oldConversation) {
       if (oldConversation && oldConversation.id !== conversation.id) {
         // Only update email fields when switching to a completely different conversation (by ID)
@@ -943,12 +946,13 @@ export default {
     syncTranslationTargetLanguage() {
       this.translationTargetLanguage = getInitialTranslationTarget({
         accountId: this.accountId,
+        conversationId: this.conversationId,
         language: this.autoTranslate?.language,
       });
     },
     onTranslateTargetLanguageChange(language) {
       this.translationTargetLanguage = language;
-      setStoredTranslationTarget(this.accountId, language);
+      setStoredTranslationTarget(this.accountId, language, this.conversationId);
     },
     async confirmOnSendReply() {
       if (this.isReplyButtonDisabled) {

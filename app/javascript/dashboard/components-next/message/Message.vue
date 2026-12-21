@@ -51,6 +51,7 @@ import ForwardedEmailBanner from './forward/ForwardedEmailBanner.vue';
 import ContextMenu from 'dashboard/modules/conversations/components/MessageContextMenu.vue';
 import { useBranding } from 'shared/composables/useBranding';
 import { useTranslations } from 'dashboard/composables/useTranslations';
+import FormattedContent from './bubbles/Text/FormattedContent.vue';
 
 /**
  * @typedef {Object} Attachment
@@ -159,7 +160,6 @@ const isOnChatwootCloud = useMapGetter('globalConfig/isOnChatwootCloud');
 const { replaceInstallationName } = useBranding();
 const autoTranslate = useMapGetter('getAutoTranslate');
 const translationState = useMapGetter('getMessageTranslationState');
-const showingOriginal = ref(false);
 const contactSide = computed(() =>
   isContactSide(props.messageType, props.sender?.type ?? props.senderType)
 );
@@ -167,10 +167,15 @@ const { translationContent } = useTranslations(
   computed(() => props.contentAttributes),
   contactSide
 );
-const displayedContent = computed(() =>
-  showingOriginal.value || !translationContent.value
-    ? props.content
-    : translationContent.value
+const translationBandContent = computed(() => {
+  const translation = translationContent.value;
+  if (!translation || translation === props.content) return null;
+  return translation;
+});
+const translationBandLabel = computed(() =>
+  contactSide.value
+    ? t('CONVERSATION.MESSAGE_TRANSLATION.TRANSLATION_LABEL')
+    : t('CONVERSATION.MESSAGE_TRANSLATION.ORIGINAL_LABEL')
 );
 
 const isAutoTranslated = computed(() => {
@@ -413,7 +418,7 @@ const payloadForContextMenu = computed(() => {
   return {
     id: props.id,
     content_attributes: props.contentAttributes,
-    content: displayedContent.value,
+    content: props.content,
     conversation_id: props.conversationId,
   };
 });
@@ -582,7 +587,6 @@ onMounted(setupHighlightTimer);
 
 provideMessageContext({
   ...toRefs(props),
-  showingOriginal,
   contactSide,
   isCaptainMessage,
   isPrivate: computed(() => props.private),
@@ -637,17 +641,41 @@ provideMessageContext({
         :class="{
           'ltr:ml-8 rtl:mr-8 justify-end': orientation === ORIENTATION.RIGHT,
           'ltr:mr-8 rtl:ml-8': orientation === ORIENTATION.LEFT,
-          'flex-col items-start gap-2':
-            shouldShowWhatsappReferral || isForwardedEmail,
         }"
         @contextmenu="openContextMenu($event)"
       >
-        <WhatsappReferral
-          v-if="shouldShowWhatsappReferral"
-          :referral="contentAttributes.referral"
-        />
-        <ForwardedEmailBanner v-if="isForwardedEmail" />
-        <Component :is="componentToRender" />
+        <div
+          class="flex flex-col min-w-0"
+          :class="[
+            variant === MESSAGE_VARIANTS.EMAIL ? 'w-full' : 'max-w-lg',
+            {
+              'items-start gap-2':
+                shouldShowWhatsappReferral || isForwardedEmail,
+            },
+          ]"
+        >
+          <WhatsappReferral
+            v-if="shouldShowWhatsappReferral"
+            :referral="contentAttributes.referral"
+          />
+          <ForwardedEmailBanner v-if="isForwardedEmail" />
+          <Component :is="componentToRender" />
+          <div
+            v-if="translationBandContent"
+            data-translation-band
+            class="w-full min-w-0 mt-2 pt-2 border-t border-n-weak"
+          >
+            <div
+              class="mb-1 text-xs font-medium text-n-slate-11 ltr:text-left rtl:text-right"
+            >
+              {{ translationBandLabel }}
+            </div>
+            <FormattedContent
+              :content="translationBandContent"
+              class="!text-xs !text-n-slate-11"
+            />
+          </div>
+        </div>
       </div>
       <MessageError
         v-if="contentAttributes.externalError"

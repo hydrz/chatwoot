@@ -964,6 +964,32 @@ describe('#getters', () => {
       });
     });
 
+    it('normalizes underscore locales to BCP-47 hyphens', () => {
+      expect(
+        getters.getAutoTranslate(
+          {},
+          chatIn('fr'),
+          {},
+          { ...rootGetters, getUISettings: { locale: 'zh_CN' } }
+        ).locale
+      ).toBe('zh-CN');
+      expect(
+        getters.getAutoTranslate(
+          {},
+          chatIn('fr'),
+          {},
+          {
+            ...rootGetters,
+            getUISettings: undefined,
+            'accounts/getAccount': () => ({
+              locale: 'zh_CN',
+              settings: { auto_translate: true },
+            }),
+          }
+        ).locale
+      ).toBe('zh-CN');
+    });
+
     it('stays off until the account switches it on', () => {
       const notSwitchedOn = {
         ...rootGetters,

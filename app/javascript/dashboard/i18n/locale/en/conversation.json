@@ -42,6 +42,10 @@
     "VIEW_TRANSLATED_IN": "View translated ({language})",
     "TRANSLATION_FAILED": "Could not translate, sent as typed",
     "CONTACT_TRANSLATION_FAILED": "Could not translate",
+    "MESSAGE_TRANSLATION": {
+      "TRANSLATION_LABEL": "Translation",
+      "ORIGINAL_LABEL": "Original"
+    },
     "EMPTY_STATE": {
       "CMD_BAR": "to open command menu",
       "KEYBOARD_SHORTCUTS": "to view keyboard shortcuts"

@@ -14,6 +14,10 @@
     "SEARCH_MESSAGES": "搜索对话中的消息",
     "VIEW_ORIGINAL": "查看原始内容",
     "VIEW_TRANSLATED": "查看翻译",
+    "MESSAGE_TRANSLATION": {
+      "TRANSLATION_LABEL": "译文",
+      "ORIGINAL_LABEL": "原文"
+    },
     "EMPTY_STATE": {
       "CMD_BAR": "打开命令菜单",
       "KEYBOARD_SHORTCUTS": "查看键盘快捷键"

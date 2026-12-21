@@ -1,61 +1,27 @@
 <script setup>
 import { computed } from 'vue';
-import { useI18n } from 'vue-i18n';
 import { useMapGetter } from 'dashboard/composables/store';
 import Icon from 'next/icon/Icon.vue';
 import { MESSAGE_TYPES } from './constants';
 import { useMessageContext } from './provider.js';
-import { useTranslations } from 'dashboard/composables/useTranslations';
 
-const props = defineProps({
-  showingOriginal: Boolean,
+defineProps({
   icon: { type: Boolean, default: true },
 });
 
-defineEmits(['toggle']);
-
 defineOptions({ inheritAttrs: false });
 
-const { t } = useI18n();
-const { id, contentAttributes, messageType, contactSide } = useMessageContext();
-const { hasTranslations } = useTranslations(contentAttributes, contactSide);
+const { id, messageType, contactSide } = useMessageContext();
 const autoTranslate = useMapGetter('getAutoTranslate');
 const translationState = useMapGetter('getMessageTranslationState');
 
 const state = computed(() => translationState.value(id.value));
-const visible = computed(() => {
-  if (state.value.pending || state.value.failed) return true;
-  return hasTranslations.value && !state.value.sameLanguage;
-});
+const visible = computed(() => state.value.pending || state.value.failed);
 const isOutgoing = computed(
   () =>
     !contactSide.value &&
     [MESSAGE_TYPES.OUTGOING, MESSAGE_TYPES.TEMPLATE].includes(messageType.value)
 );
-// An auto-translated reply is stored in the contact's language, so "original" means the translation there.
-const showsTranslation = computed(() =>
-  isOutgoing.value && autoTranslate.value.language
-    ? props.showingOriginal
-    : !props.showingOriginal
-);
-const toggleLabel = computed(() => {
-  const { language, agentLanguage } = autoTranslate.value;
-  if (!language) {
-    return showsTranslation.value
-      ? t('CONVERSATION.VIEW_ORIGINAL')
-      : t('CONVERSATION.VIEW_TRANSLATED');
-  }
-  if (showsTranslation.value) {
-    return t('CONVERSATION.VIEW_ORIGINAL_IN', {
-      language: isOutgoing.value
-        ? state.value.originalLanguage
-        : state.value.sourceLanguage,
-    });
-  }
-  return t('CONVERSATION.VIEW_TRANSLATED_IN', {
-    language: isOutgoing.value ? state.value.sourceLanguage : agentLanguage,
-  });
-});
 </script>
 
 <!-- eslint-disable-next-line vue/no-root-v-if -->
@@ -88,19 +54,12 @@ const toggleLabel = computed(() => {
           : $t('CONVERSATION.TRANSLATING')
       }}
     </span>
-    <span v-else-if="state.failed" class="text-n-amber-11 truncate">
+    <span v-else class="text-n-amber-11 truncate">
       {{
         isOutgoing
           ? $t('CONVERSATION.TRANSLATION_FAILED')
           : $t('CONVERSATION.CONTACT_TRANSLATION_FAILED')
       }}
-    </span>
-    <span
-      v-else
-      class="cursor-pointer hover:underline truncate"
-      @click="$emit('toggle')"
-    >
-      {{ toggleLabel }}
     </span>
   </span>
 </template>
