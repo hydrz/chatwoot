@@ -30,6 +30,14 @@ export default {
     );
   },
 
+  async translateDraft(_, { conversationId, content, targetLanguage }) {
+    const { data } = await MessageApi.translateDraft(conversationId, {
+      content,
+      targetLanguage,
+    });
+    return data;
+  },
+
   async setConversationAutoTranslate(_, { conversationId, disabled }) {
     await ConversationApi.update(conversationId, {
       auto_translate_disabled: disabled,

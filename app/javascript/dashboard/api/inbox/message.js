@@ -16,6 +16,7 @@ export const buildCreatePayload = ({
   isVoiceMessage = false,
   emailHtmlContent,
   forwardedAttachmentIds,
+  translations,
 }) => {
   let payload;
   if (files && files.length !== 0) {
@@ -40,6 +41,9 @@ export const buildCreatePayload = ({
     if (contentAttributes) {
       payload.append('content_attributes', JSON.stringify(contentAttributes));
     }
+    if (translations) {
+      payload.append('translations', JSON.stringify(translations));
+    }
     if (isVoiceMessage) {
       payload.append('is_voice_message', true);
     }
@@ -55,6 +59,7 @@ export const buildCreatePayload = ({
       private: isPrivate,
       echo_id: echoId,
       content_attributes: contentAttributes,
+      translations,
       cc_emails: ccEmails,
       bcc_emails: bccEmails,
       to_emails: toEmails,
@@ -87,6 +92,7 @@ class MessageApi extends ApiClient {
     isVoiceMessage = false,
     emailHtmlContent,
     forwardedAttachmentIds,
+    translations,
   }) {
     return axios({
       method: 'post',
@@ -105,6 +111,7 @@ class MessageApi extends ApiClient {
         isVoiceMessage,
         emailHtmlContent,
         forwardedAttachmentIds,
+        translations,
       }),
     });
   }
@@ -131,6 +138,16 @@ class MessageApi extends ApiClient {
     return axios.post(
       `${this.url}/${conversationId}/messages/${messageId}/translate`,
       {
+        target_language: targetLanguage,
+      }
+    );
+  }
+
+  translateDraft(conversationId, { content, targetLanguage }) {
+    return axios.post(
+      `${this.url}/${conversationId}/messages/translate_draft`,
+      {
+        content,
         target_language: targetLanguage,
       }
     );

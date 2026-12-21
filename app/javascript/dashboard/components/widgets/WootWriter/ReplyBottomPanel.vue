@@ -384,6 +384,7 @@ export default {
       />
     </div>
     <div class="right-wrap">
+      <slot name="translate-target" />
       <NextButton
         :label="sendButtonText"
         type="submit"
@@ -403,7 +404,7 @@ export default {
 }
 
 .right-wrap {
-  @apply flex;
+  @apply flex items-center gap-2;
 }
 
 :deep(.file-uploads) {

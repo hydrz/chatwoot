@@ -163,7 +163,7 @@ class Messages::MessageBuilder
   end
 
   def message_params
-    {
+    params = {
       account_id: @conversation.account_id,
       inbox_id: @conversation.inbox_id,
       message_type: message_type,
@@ -177,6 +177,24 @@ class Messages::MessageBuilder
       echo_id: @params[:echo_id],
       source_id: @params[:source_id]
     }.merge(external_created_at).merge(automation_rule_id).merge(campaign_id).merge(template_params)
+
+    if translations.present?
+      params[:translations] = translations
+      params[:translation_provider] = translation_provider if translation_provider.present?
+    end
+
+    params
+  end
+
+  def translations
+    value = ensure_indifferent_access(convert_to_hash(@params))[:translations]
+    value = convert_to_hash(value) if value.instance_of?(ActionController::Parameters)
+    value = safe_parse_json(value) if value.is_a?(String)
+    value.to_h.stringify_keys if value.is_a?(Hash)
+  end
+
+  def translation_provider
+    ensure_indifferent_access(convert_to_hash(@params))[:translation_provider]
   end
 
   def email_inbox?

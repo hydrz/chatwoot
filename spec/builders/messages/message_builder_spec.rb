@@ -20,6 +20,26 @@ describe Messages::MessageBuilder do
       message = message_builder
       expect(message.content).to eq params[:content]
     end
+
+    it 'stores translations and the translation provider when provided' do
+      params = ActionController::Parameters.new({
+                                                  content: 'Bonjour',
+                                                  translations: { en: 'Hello' },
+                                                  translation_provider: 'google_translate'
+                                                })
+
+      message = described_class.new(user, conversation, params).perform
+
+      expect(message.reload.translations).to eq('en' => 'Hello')
+      expect(message.translation_provider).to eq('google_translate')
+    end
+
+    it 'leaves translations unset when not provided' do
+      message = message_builder
+
+      expect(message.reload.translations).to be_nil
+      expect(message.translation_provider).to be_nil
+    end
   end
 
   describe '#content_attributes' do
