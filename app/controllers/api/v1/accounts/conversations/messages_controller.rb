@@ -38,13 +38,20 @@ class Api::V1::Accounts::Conversations::MessagesController < Api::V1::Accounts::
   def translate
     return head :ok if already_translated_content_available?
 
+    target_language = normalized_target_language
+    if translation_provider != 'captain' && target_language.blank?
+      return render_could_not_create_error(I18n.t('errors.messages.translation.unsupported_language'))
+    end
+
     translated_content = translate_message
 
     if translated_content.present?
       translations = {}
-      translations[permitted_params[:target_language]] = translated_content
+      translations[target_language] = translated_content
       translations = message.translations.merge!(translations) if message.translations.present?
       message.update!(translations: translations, translation_provider: translation_provider)
+    elsif translation_provider != 'captain'
+      return render_could_not_create_error(I18n.t('errors.messages.translation.failed'))
     end
 
     render json: { content: translated_content }
@@ -57,9 +64,12 @@ class Api::V1::Accounts::Conversations::MessagesController < Api::V1::Accounts::
 
   def translate_draft
     content = params[:content].to_s
-    target_language = permitted_params[:target_language].to_s
+    target_language = normalized_target_language
     return render_could_not_create_error(I18n.t('errors.messages.translation.content_blank')) if content.blank?
-    return render_could_not_create_error(I18n.t('errors.messages.translation.target_language_blank')) if target_language.blank?
+    return render_could_not_create_error(I18n.t('errors.messages.translation.target_language_blank')) if permitted_params[:target_language].blank?
+    if translation_provider != 'captain' && target_language.blank?
+      return render_could_not_create_error(I18n.t('errors.messages.translation.unsupported_language'))
+    end
 
     @message = build_draft_message(content)
     translated_content = translate_message
@@ -95,7 +105,7 @@ class Api::V1::Accounts::Conversations::MessagesController < Api::V1::Accounts::
 
   def translate_message
     hook = Current.account.hooks.find_by(app_id: 'google_translate')
-    Integrations::GoogleTranslate::ProcessorService.new(hook: hook).translate_message(message, permitted_params[:target_language]) if hook
+    Integrations::GoogleTranslate::ProcessorService.new(hook: hook).translate_message(message, normalized_target_language) if hook
   end
 
   def message
@@ -126,7 +136,14 @@ class Api::V1::Accounts::Conversations::MessagesController < Api::V1::Accounts::
   end
 
   def already_translated_content_available?
-    message.translations.present? && message.translations[permitted_params[:target_language]].present?
+    message.translations.present? && message.translations[normalized_target_language].present?
+  end
+
+  def normalized_target_language
+    target_language = permitted_params[:target_language].to_s
+    return target_language if translation_provider == 'captain'
+
+    Integrations::GoogleTranslate::LanguageNormalizer.normalize(target_language)
   end
 
   # API inbox check

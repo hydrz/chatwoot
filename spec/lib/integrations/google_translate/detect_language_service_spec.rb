@@ -19,6 +19,7 @@ describe Integrations::GoogleTranslate::DetectLanguageService do
       described_class.new(hook: hook, message: message).perform
       expect(translate_client).to have_received(:detect_language)
       expect(message.conversation.reload.additional_attributes['conversation_language']).to eq('es')
+      expect(message.conversation.reload.additional_attributes['conversation_language_sample_length']).to eq(message.content.length)
     end
 
     it 'skips language detection for a stored file-backed key' do
@@ -31,9 +32,48 @@ describe Integrations::GoogleTranslate::DetectLanguageService do
       expect(message.conversation.reload.additional_attributes['conversation_language']).to be_nil
     end
 
-    it 'will not update the conversation language if it is already present' do
+    it 're-detects when a conversation has a language but no recorded sample length' do
       message.conversation.update!(additional_attributes: { conversation_language: 'en' })
+
       described_class.new(hook: hook, message: message).perform
+
+      expect(translate_client).to have_received(:detect_language)
+      expect(message.conversation.reload.additional_attributes['conversation_language']).to eq('es')
+      expect(message.conversation.reload.additional_attributes['conversation_language_sample_length']).to eq(message.content.length)
+    end
+
+    it 're-detects when the stored sample is under 50 characters and the new message is longer' do
+      message.conversation.update!(
+        additional_attributes: { conversation_language: 'en', conversation_language_sample_length: 13 }
+      )
+
+      described_class.new(hook: hook, message: message).perform
+
+      expect(translate_client).to have_received(:detect_language)
+      expect(message.conversation.reload.additional_attributes['conversation_language']).to eq('es')
+      expect(message.conversation.reload.additional_attributes['conversation_language_sample_length']).to eq(message.content.length)
+    end
+
+    it 'will not update the conversation language once the stored sample locks it at 50 characters' do
+      message.update!(content: 'a' * 80)
+      message.conversation.update!(
+        additional_attributes: { conversation_language: 'en', conversation_language_sample_length: 50 }
+      )
+
+      described_class.new(hook: hook, message: message).perform
+
+      expect(translate_client).not_to have_received(:detect_language)
+      expect(message.conversation.reload.additional_attributes['conversation_language']).to eq('en')
+      expect(message.conversation.reload.additional_attributes['conversation_language_sample_length']).to eq(50)
+    end
+
+    it 'will not update the conversation language when the new message is not longer than the stored sample' do
+      message.conversation.update!(
+        additional_attributes: { conversation_language: 'en', conversation_language_sample_length: message.content.length }
+      )
+
+      described_class.new(hook: hook, message: message).perform
+
       expect(translate_client).not_to have_received(:detect_language)
       expect(message.conversation.reload.additional_attributes['conversation_language']).to eq('en')
     end
