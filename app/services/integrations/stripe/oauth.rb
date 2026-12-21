@@ -6,7 +6,9 @@ class Integrations::Stripe::Oauth
 
     errors = []
     errors << 'Stripe authorization URL must be an HTTPS Stripe Marketplace URL' unless valid_authorize_url?(URI.parse(url.to_s))
-    errors << 'Stripe App secret key must start with sk_test_, sk_live_, rk_test_ or rk_live_' unless key.to_s.match?(/\A(?:sk|rk)_(test|live)_[A-Za-z0-9]+\z/)
+    unless key.to_s.match?(/\A(?:sk|rk)_(test|live)_[A-Za-z0-9]+\z/)
+      errors << 'Stripe App secret key must start with sk_test_, sk_live_, rk_test_ or rk_live_'
+    end
     errors
   rescue URI::InvalidURIError
     ['Stripe authorization URL is invalid']
