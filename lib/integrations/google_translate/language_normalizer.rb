@@ -1,152 +1,18 @@
 class Integrations::GoogleTranslate::LanguageNormalizer
   SUPPORTED_LANGUAGE_CODES = %w[
-    ab
-    ace
-    ach
-    af
-    ak
-    sq
-    am
-    ar
-    hy
-    as
-    awa
-    ay
-    az
-    ban
-    bal
-    ba
-    bbc
-    bem
-    be
-    bew
-    bho
-    bik
-    bn
-    bs
-    br
-    bg
-    bua
-    ca
-    ceb
-    zh-CN
-    zh-TW
-    co
-    hr
-    cs
-    da
-    dv
-    doi
-    nl
-    en
-    eo
-    et
-    ee
-    fil
-    fi
-    fr
-    fy
-    gl
-    ka
-    de
-    el
-    gn
-    gu
-    ht
-    ha
-    haw
-    he
-    hi
-    hmn
-    hu
-    is
-    ig
-    ilo
-    id
-    ga
-    it
-    ja
-    jv
-    kn
-    kk
-    km
-    rw
-    gom
-    ko
-    kri
-    ku
-    ckb
-    ky
-    lo
-    la
-    lv
-    ln
-    lt
-    lg
-    lb
-    mk
-    mai
-    mg
-    ms
-    ml
-    mt
-    mi
-    mr
-    mni-Mtei
-    lus
-    mn
-    my
-    ne
-    no
-    ny
-    or
-    om
-    ps
-    fa
-    pl
-    pt
-    pt-BR
-    pt-PT
-    pa
-    qu
-    ro
-    ru
-    sm
-    sa
-    gd
-    nso
-    sr
-    st
-    sn
-    sd
-    si
-    sk
-    sl
-    so
-    es
-    su
-    sw
-    sv
-    tg
-    ta
-    tt
-    te
-    th
-    ti
-    ts
-    tr
-    tk
-    uk
-    ur
-    ug
-    uz
-    vi
-    cy
-    xh
-    yi
-    yo
-    yue
-    zu
+    ab ace ach af ak sq am ar hy as awa ay
+    az ban bal ba bbc bem be bew bho bik bn bs
+    br bg bua ca ceb zh-CN zh-TW co hr cs da dv
+    doi nl en eo et ee fil fi fr fy gl ka
+    de el gn gu ht ha haw he hi hmn hu is
+    ig ilo id ga it ja jv kn kk km rw gom
+    ko kri ku ckb ky lo la lv ln lt lg lb
+    mk mai mg ms ml mt mi mr mni-Mtei lus mn my
+    ne no ny or om ps fa pl pt pt-BR pt-PT pa
+    qu ro ru sm sa gd nso sr st sn sd si
+    sk sl so es su sw sv tg ta tt te th
+    ti ts tr tk uk ur ug uz vi cy xh yi
+    yo yue zu
   ].freeze
 
   LANGUAGE_ALIASES = {
