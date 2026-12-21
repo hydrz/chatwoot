@@ -583,4 +583,29 @@ RSpec.describe Channel::Whatsapp do
       expect(channel.reload.provider_config['messaging_account_id']).to eq('123456789')
     end
   end
+
+  describe 'linked_device provider' do
+    it 'allows a blank phone number for linked_device channels' do
+      channel = build(:channel_whatsapp, provider: 'linked_device', phone_number: nil,
+                                         provider_config: { 'webhook_secret' => 'secret' })
+
+      expect(channel).to be_valid
+    end
+
+    it 'still requires a phone number for other providers' do
+      channel = build(:channel_whatsapp, provider: 'whatsapp_cloud', phone_number: nil,
+                                         provider_config: { 'api_key' => 'test_key', 'source' => 'embedded_signup' })
+
+      expect(channel).not_to be_valid
+      expect(channel.errors[:phone_number]).to be_present
+    end
+
+    it 'can be created without calling the Cloud provider validation or template sync' do
+      channel = build(:channel_whatsapp, provider: 'linked_device', phone_number: nil,
+                                         provider_config: { 'webhook_secret' => 'secret' })
+      expect(channel).not_to receive(:validate_provider_config)
+
+      expect(channel.save!).to be(true)
+    end
+  end
 end

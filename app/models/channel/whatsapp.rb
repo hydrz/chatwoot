@@ -6,12 +6,13 @@
 #  business_management_token      :text
 #  message_templates              :jsonb
 #  message_templates_last_updated :datetime
-#  phone_number                   :string           not null
+#  phone_number                   :string
 #  phone_number_health            :jsonb            not null
 #  phone_number_health_checked_at :datetime
 #  phone_number_health_error      :string
 #  provider                       :string           default("default")
 #  provider_config                :jsonb
+#  provider_connection            :jsonb            not null
 #  created_at                     :datetime         not null
 #  updated_at                     :datetime         not null
 #  account_id                     :integer          not null
@@ -32,22 +33,28 @@ class Channel::Whatsapp < ApplicationRecord
   encrypts :business_management_token if Chatwoot.encryption_configured?
 
   # default at the moment is 360dialog lets change later.
-  PROVIDERS = %w[default whatsapp_cloud].freeze
+  PROVIDERS = %w[default whatsapp_cloud linked_device].freeze
   before_validation :ensure_webhook_verify_token
   before_validation :ensure_webhook_token
+  before_validation :normalize_blank_linked_device_phone_number
 
   validates :provider, inclusion: { in: PROVIDERS }
-  validates :phone_number, presence: true, uniqueness: true
-  validate :validate_provider_config
+  validates :phone_number, presence: true, unless: :blank_linked_device_phone_number?
+  validates :phone_number, uniqueness: true, allow_nil: true
+  validate :validate_provider_config, unless: :linked_device?
   validate :validate_app_secret, if: :app_secret_required?
 
-  after_create :sync_templates
+  after_create :sync_templates, unless: :linked_device?
   after_update_commit :log_credentials_transfer, if: :saved_change_to_provider_config?
   before_destroy :teardown_webhooks
   after_commit :setup_webhooks, on: :create, if: :should_auto_setup_webhooks?
 
   def name
     'Whatsapp'
+  end
+
+  def linked_device?
+    provider == 'linked_device'
   end
 
   # Mirrors Channel::TwilioSms#voice_enabled? so the call subsystem can duck-type across providers.
@@ -143,6 +150,14 @@ class Channel::Whatsapp < ApplicationRecord
   delegate :media_url, to: :provider_service
   delegate :api_headers, to: :provider_service
 
+  def self.find_by_linked_device_webhook_secret(secret)
+    return if secret.blank?
+
+    provider_config = arel_table[:provider_config]
+    secret_value = Arel::Nodes::InfixOperation.new('->>', provider_config, Arel::Nodes.build_quoted('webhook_secret'))
+    where(provider: 'linked_device').where(secret_value.eq(secret.to_s)).first
+  end
+
   def send_contact_info_request(identifier, message)
     raise NotImplementedError, 'Contact information requests require a WhatsApp Cloud provider' unless provider == 'whatsapp_cloud'
 
@@ -177,6 +192,14 @@ class Channel::Whatsapp < ApplicationRecord
     return if errors.any?
 
     errors.add(:provider_config, 'Invalid Credentials') unless provider_service.validate_provider_config?
+  end
+
+  def blank_linked_device_phone_number?
+    linked_device? && phone_number.blank?
+  end
+
+  def normalize_blank_linked_device_phone_number
+    self.phone_number = nil if blank_linked_device_phone_number?
   end
 
   def manual_cloud_setup?

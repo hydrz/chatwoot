@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_17_000001) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_21_100135) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -831,7 +831,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_17_000001) do
   create_table "channel_whatsapp", force: :cascade do |t|
     t.integer "account_id", null: false
     t.text "business_management_token"
-    t.string "phone_number", null: false
+    t.string "phone_number"
     t.string "provider", default: "default"
     t.jsonb "provider_config", default: {}
     t.datetime "created_at", null: false
@@ -841,6 +841,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_17_000001) do
     t.jsonb "phone_number_health", default: {}, null: false
     t.datetime "phone_number_health_checked_at"
     t.string "phone_number_health_error", limit: 500
+    t.jsonb "provider_connection", default: {}, null: false
     t.index ["phone_number_health_checked_at"], name: "index_channel_whatsapp_on_phone_number_health_checked_at"
     t.index ["phone_number"], name: "index_channel_whatsapp_on_phone_number", unique: true
   end
