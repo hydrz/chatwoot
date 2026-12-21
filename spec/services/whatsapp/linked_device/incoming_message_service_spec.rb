@@ -90,7 +90,7 @@ RSpec.describe Whatsapp::LinkedDevice::IncomingMessageService do
       payload = upsert_payload(
         key: { remoteJid: sender_remote_jid, fromMe: false, id: 'BAE5-image-1' },
         message: {
-          imageMessage: { caption: 'Look at this', mimetype: 'image/jpeg', fileName: 'photo.jpg' },
+          imageMessage: { caption: 'Look at this', mimetype: 'image/png', fileName: 'photo.png' },
           base64: sample_png_base64
         }
       )
@@ -102,8 +102,8 @@ RSpec.describe Whatsapp::LinkedDevice::IncomingMessageService do
       expect(message.content).to eq('Look at this')
       expect(message.attachments.count).to eq(1)
       expect(attachment.file_type).to eq('image')
-      expect(attachment.file.filename.to_s).to eq('photo.jpg')
-      expect(attachment.file.content_type).to eq('image/jpeg')
+      expect(attachment.file.filename.to_s).to eq('photo.png')
+      expect(attachment.file.content_type).to eq('image/png')
       expect(attachment.file.download).to eq(File.binread('spec/assets/sample.png'))
     end
 
