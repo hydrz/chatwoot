@@ -245,6 +245,7 @@ en:
         content_blank: 'Content is required'
         target_language_blank: 'Target language is required'
         failed: 'Translation failed'
+        unsupported_language: 'This language is not supported by the translation service'
     categories:
       locale:
         unique: should be unique in the category and portal

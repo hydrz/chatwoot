@@ -28,6 +28,48 @@ RSpec.describe 'Conversation Messages API', type: :request do
       expect(message.reload.translations).to eq('fr' => 'Bonjour')
     end
 
+    it 'normalizes an underscore target language to BCP-47 for translation and storage' do
+      hook
+
+      post path, params: { target_language: 'zh_CN' }, headers: admin.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body['content']).to eq('Bonjour')
+      expect(client).to have_received(:translate_text).with(hash_including(target_language_code: 'zh-CN'))
+      expect(message.reload.translations).to eq('zh-CN' => 'Bonjour')
+    end
+
+    it 'returns an existing translation stored under the normalized target language' do
+      message.update!(translations: { 'zh-CN' => 'Bonjour' })
+
+      post path, params: { target_language: 'zh_CN' }, headers: admin.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(client_class).not_to have_received(:new)
+    end
+
+    it 'rejects a target language Google Translate does not support without calling Google' do
+      hook
+
+      post path, params: { target_language: 'xx_YY' }, headers: admin.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body['error']).to eq(I18n.t('errors.messages.translation.unsupported_language'))
+      expect(client_class).not_to have_received(:new)
+    end
+
+    it 'rejects a blank translation instead of returning an empty success' do
+      hook
+      allow(client).to receive(:translate_text)
+        .and_return(Google::Cloud::Translate::V3::TranslateTextResponse.new(translations: []))
+
+      post path, params: { target_language: 'fr' }, headers: admin.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body['error']).to eq(I18n.t('errors.messages.translation.failed'))
+      expect(message.reload.translations).to be_nil
+    end
+
     it 'rejects an unsupported token URL on a stored credential before opening the client' do
       credentials = hook.settings.fetch('credentials').merge('token_uri' => 'https://example.test/token')
       hook.update_columns(settings: hook.settings.merge('credentials' => credentials)) # rubocop:disable Rails/SkipsModelValidations
@@ -65,6 +107,26 @@ RSpec.describe 'Conversation Messages API', type: :request do
       expect(response).to have_http_status(:ok)
       expect(response.parsed_body).to include('translated_content' => 'Bonjour', 'source_language' => nil)
       expect(conversation.messages.count).to eq(0)
+    end
+
+    it 'normalizes an underscore target language to BCP-47 for draft translation' do
+      hook
+
+      post path, params: { content: 'Hello', target_language: 'zh_CN' }, headers: agent.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body).to include('translated_content' => 'Bonjour', 'source_language' => nil)
+      expect(client).to have_received(:translate_text).with(hash_including(target_language_code: 'zh-CN'))
+    end
+
+    it 'rejects a target language Google Translate does not support without calling Google' do
+      hook
+
+      post path, params: { content: 'Hello', target_language: 'xx_YY' }, headers: agent.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body['error']).to eq(I18n.t('errors.messages.translation.unsupported_language'))
+      expect(client_class).not_to have_received(:new)
     end
 
     it 'rejects blank content' do
