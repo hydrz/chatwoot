@@ -1,5 +1,11 @@
 class Whatsapp::LinkedDevice::MessagesUpdateHandler
   STATUS_MAP = { 2 => 'sent', 3 => 'delivered', 4 => 'read', 5 => 'read' }.freeze
+  STRING_STATUS_MAP = {
+    'SERVER_ACK' => 'sent',
+    'DELIVERY_ACK' => 'delivered',
+    'READ' => 'read',
+    'PLAYED' => 'read'
+  }.freeze
 
   def initialize(inbox:, payload:)
     @inbox = inbox
@@ -26,7 +32,7 @@ class Whatsapp::LinkedDevice::MessagesUpdateHandler
       data
     elsif data.is_a?(Hash) && data[:updates].present?
       data[:updates]
-    elsif data.is_a?(Hash) && data[:key].present?
+    elsif data.is_a?(Hash) && (data[:key].present? || data[:keyId].present? || data[:key_id].present?)
       [data]
     else
       []
@@ -35,10 +41,10 @@ class Whatsapp::LinkedDevice::MessagesUpdateHandler
 
   def process_update(update)
     key = update[:key].is_a?(Hash) ? update[:key].with_indifferent_access : ActiveSupport::HashWithIndifferentAccess.new
-    source_id = key[:id]
+    source_id = key[:id].presence || update[:keyId].presence || update[:key_id].presence
     status = update.dig(:update, :status)
     status = update[:status] if status.nil?
-    mapped_status = STATUS_MAP[status.to_i]
+    mapped_status = map_status(status)
     if source_id.blank? || mapped_status.blank?
       log_ignored("messages.update key=#{source_id} status=#{status}")
       return
@@ -48,6 +54,13 @@ class Whatsapp::LinkedDevice::MessagesUpdateHandler
     return if message.blank?
 
     Messages::StatusUpdateService.new(message, mapped_status).perform
+  end
+
+  def map_status(status)
+    numeric_status = STATUS_MAP[status.to_i]
+    return numeric_status if numeric_status.present?
+
+    STRING_STATUS_MAP[status.to_s.upcase]
   end
 
   def log_ignored(reason)

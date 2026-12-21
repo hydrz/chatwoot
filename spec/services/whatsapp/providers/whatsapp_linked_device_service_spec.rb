@@ -68,11 +68,13 @@ RSpec.describe Whatsapp::Providers::WhatsappLinkedDeviceService do
       attach_file(message, :file, 'spec/assets/sample.pdf', 'sample.pdf', 'application/pdf')
 
       expect(client).to receive(:send_media)
-        .with(instance_name, jid, { mediatype: 'image', media: Base64.strict_encode64(File.binread('spec/assets/avatar.png')),
+        .with(instance_name, jid, { mediatype: 'image', mimetype: 'image/png',
+                                    media: Base64.strict_encode64(File.binread('spec/assets/avatar.png')),
                                     file_name: 'avatar.png', caption: 'Hello there' })
         .ordered.and_return(gateway_response)
       expect(client).to receive(:send_media)
-        .with(instance_name, jid, { mediatype: 'document', media: Base64.strict_encode64(File.binread('spec/assets/sample.pdf')),
+        .with(instance_name, jid, { mediatype: 'document', mimetype: 'application/pdf',
+                                    media: Base64.strict_encode64(File.binread('spec/assets/sample.pdf')),
                                     file_name: 'sample.pdf' })
         .ordered.and_return({ 'key' => { 'id' => 'second-gateway-id' } })
 

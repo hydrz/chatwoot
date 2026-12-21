@@ -5,6 +5,7 @@ class Whatsapp::LinkedDevice::MessageNormalizer
   MEDIA_MESSAGE_TYPES = {
     'imageMessage' => 'image',
     'videoMessage' => 'video',
+    'ptvMessage' => 'video',
     'documentMessage' => 'document',
     'audioMessage' => 'audio',
     'stickerMessage' => 'sticker'

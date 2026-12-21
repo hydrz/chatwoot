@@ -107,6 +107,50 @@ RSpec.describe Whatsapp::LinkedDevice::IncomingMessageService do
       expect(attachment.file.download).to eq(File.binread('spec/assets/sample.png'))
     end
 
+    it 'stores a ptvMessage as a video attachment' do
+      payload = upsert_payload(
+        key: { remoteJid: sender_remote_jid, fromMe: false, id: 'BAE5-ptv-1' },
+        message: {
+          messageContextInfo: { deviceListMetadata: {} },
+          ptvMessage: { caption: 'Round video', mimetype: 'video/mp4', fileName: 'note.mp4' },
+          base64: Base64.strict_encode64(File.binread('spec/assets/sample.mp4'))
+        }
+      )
+
+      perform_event(payload)
+
+      message = channel.inbox.messages.find_by!(source_id: 'BAE5-ptv-1')
+      attachment = message.attachments.first
+      expect(message.content).to eq('Round video')
+      expect(message.attachments.count).to eq(1)
+      expect(attachment.file_type).to eq('video')
+      expect(attachment.file.filename.to_s).to eq('note.mp4')
+      expect(attachment.file.content_type).to eq('video/mp4')
+      expect(attachment.file.download).to eq(File.binread('spec/assets/sample.mp4'))
+    end
+
+    it 'downloads ptvMessage media from the gateway when the payload has no base64' do
+      sample_mp4_base64 = Base64.strict_encode64(File.binread('spec/assets/sample.mp4'))
+      payload = upsert_payload(
+        key: { remoteJid: sender_remote_jid, fromMe: false, id: 'BAE5-ptv-gateway-1' },
+        message: { ptvMessage: { caption: 'Fetched round video', mimetype: 'video/mp4', fileName: 'note.mp4' } }
+      )
+      client = instance_double(Whatsapp::Gateway::Client)
+      allow(Whatsapp::Gateway::Client).to receive(:new).and_return(client)
+      expect(client).to receive(:get_media_base64)
+        .with(instance_name, hash_including(key: hash_including(id: 'BAE5-ptv-gateway-1')))
+        .and_return('base64' => sample_mp4_base64, 'mimetype' => 'video/mp4')
+
+      perform_event(payload)
+
+      message = channel.inbox.messages.find_by!(source_id: 'BAE5-ptv-gateway-1')
+      attachment = message.attachments.first
+      expect(message.content).to eq('Fetched round video')
+      expect(attachment.file_type).to eq('video')
+      expect(attachment.file.content_type).to eq('video/mp4')
+      expect(attachment.file.download).to eq(File.binread('spec/assets/sample.mp4'))
+    end
+
     it 'still creates the message when media base64 is missing' do
       payload = upsert_payload(
         key: { remoteJid: sender_remote_jid, fromMe: false, id: 'BAE5-image-no-data' },
