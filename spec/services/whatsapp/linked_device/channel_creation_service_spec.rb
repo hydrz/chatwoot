@@ -60,8 +60,8 @@ RSpec.describe Whatsapp::LinkedDevice::ChannelCreationService do
         'webhook' => {
           'enabled' => true,
           'url' => "http://rails.test/webhooks/whatsapp_linked_device/#{channel.provider_config['webhook_secret']}",
-          'webhookByEvents' => false,
-          'webhookBase64' => true,
+          'byEvents' => false,
+          'base64' => true,
           'events' => %w[MESSAGES_UPSERT MESSAGES_UPDATE CONNECTION_UPDATE]
         }
       )

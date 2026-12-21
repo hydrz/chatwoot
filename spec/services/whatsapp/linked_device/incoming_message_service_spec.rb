@@ -112,10 +112,51 @@ RSpec.describe Whatsapp::LinkedDevice::IncomingMessageService do
         key: { remoteJid: sender_remote_jid, fromMe: false, id: 'BAE5-image-no-data' },
         message: { imageMessage: { caption: 'No bytes', mimetype: 'image/jpeg' } }
       )
+      client = instance_double(Whatsapp::Gateway::Client)
+      allow(Whatsapp::Gateway::Client).to receive(:new).and_return(client)
+      allow(client).to receive(:get_media_base64).and_return({})
 
       expect { perform_event(payload) }.to change(Message, :count).by(1)
       message = channel.inbox.messages.find_by!(source_id: 'BAE5-image-no-data')
       expect(message.content).to eq('No bytes')
+      expect(message.attachments).to be_empty
+    end
+
+    it 'downloads media from the gateway when the payload has no base64' do
+      payload = upsert_payload(
+        key: { remoteJid: sender_remote_jid, fromMe: false, id: 'BAE5-image-gateway-1' },
+        message: { imageMessage: { caption: 'Fetched from gateway', mimetype: 'image/png', fileName: 'photo.png' } }
+      )
+      client = instance_double(Whatsapp::Gateway::Client)
+      allow(Whatsapp::Gateway::Client).to receive(:new).and_return(client)
+      expect(client).to receive(:get_media_base64)
+        .with(instance_name, hash_including(key: hash_including(id: 'BAE5-image-gateway-1')))
+        .and_return('base64' => sample_png_base64, 'mimetype' => 'image/png')
+
+      perform_event(payload)
+
+      message = channel.inbox.messages.find_by!(source_id: 'BAE5-image-gateway-1')
+      attachment = message.attachments.first
+      expect(message.content).to eq('Fetched from gateway')
+      expect(message.attachments.count).to eq(1)
+      expect(attachment.file_type).to eq('image')
+      expect(attachment.file.filename.to_s).to eq('photo.png')
+      expect(attachment.file.content_type).to eq('image/png')
+      expect(attachment.file.download).to eq(File.binread('spec/assets/sample.png'))
+    end
+
+    it 'still creates the message without attachments when the gateway media download fails' do
+      payload = upsert_payload(
+        key: { remoteJid: sender_remote_jid, fromMe: false, id: 'BAE5-image-gateway-error' },
+        message: { imageMessage: { caption: 'Gateway down', mimetype: 'image/jpeg' } }
+      )
+      client = instance_double(Whatsapp::Gateway::Client)
+      allow(Whatsapp::Gateway::Client).to receive(:new).and_return(client)
+      allow(client).to receive(:get_media_base64).and_raise(Whatsapp::Gateway::ClientError, 'gateway down')
+
+      expect { perform_event(payload) }.to change(Message, :count).by(1)
+      message = channel.inbox.messages.find_by!(source_id: 'BAE5-image-gateway-error')
+      expect(message.content).to eq('Gateway down')
       expect(message.attachments).to be_empty
     end
 

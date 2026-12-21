@@ -101,20 +101,30 @@ RSpec.describe Whatsapp::Gateway::Client do
   end
 
   describe '#set_webhook' do
-    it 'defaults webhookBase64 to false' do
+    it 'defaults webhook base64 to false and sends the Evolution webhook keys' do
       stub_request(:post, "#{base_url}/webhook/set/inst-1")
         .to_return(status: 200, body: {}.to_json, headers: json_headers)
 
       client.set_webhook('inst-1', 'http://rails.test/webhook', %w[MESSAGES_UPSERT])
 
       expect(
-        a_request(:post, "#{base_url}/webhook/set/inst-1").with do |request|
-          JSON.parse(request.body).dig('webhook', 'webhookBase64') == false
-        end
+        a_request(:post, "#{base_url}/webhook/set/inst-1")
+          .with(
+            headers: { 'apikey' => api_key, 'Content-Type' => 'application/json' },
+            body: {
+              webhook: {
+                enabled: true,
+                url: 'http://rails.test/webhook',
+                byEvents: false,
+                base64: false,
+                events: %w[MESSAGES_UPSERT]
+              }
+            }.to_json
+          )
       ).to have_been_made.once
     end
 
-    it 'sets webhookBase64 when base64 is true' do
+    it 'sets base64 when base64 is true' do
       stub_request(:post, "#{base_url}/webhook/set/inst-1")
         .to_return(status: 200, body: {}.to_json, headers: json_headers)
 
@@ -122,8 +132,31 @@ RSpec.describe Whatsapp::Gateway::Client do
 
       expect(
         a_request(:post, "#{base_url}/webhook/set/inst-1").with do |request|
-          JSON.parse(request.body).dig('webhook', 'webhookBase64') == true
+          JSON.parse(request.body).dig('webhook', 'base64') == true
         end
+      ).to have_been_made.once
+    end
+  end
+
+  describe '#get_media_base64' do
+    it 'posts the message record and convertToMp4 flag and returns the parsed response' do
+      stub_request(:post, "#{base_url}/chat/getBase64FromMediaMessage/inst-1")
+        .to_return(
+          status: 200,
+          body: { base64: 'aGVsbG8=', mimetype: 'image/jpeg' }.to_json,
+          headers: json_headers
+        )
+      message_record = { key: { id: 'msg-1' }, message: { imageMessage: { mimetype: 'image/jpeg' } } }
+
+      result = client.get_media_base64('inst-1', message_record)
+
+      expect(result).to eq('base64' => 'aGVsbG8=', 'mimetype' => 'image/jpeg')
+      expect(
+        a_request(:post, "#{base_url}/chat/getBase64FromMediaMessage/inst-1")
+          .with(
+            headers: { 'apikey' => api_key, 'Content-Type' => 'application/json' },
+            body: { message: message_record, convertToMp4: false }.to_json
+          )
       ).to have_been_made.once
     end
   end

@@ -43,12 +43,17 @@ class Whatsapp::Gateway::Client
       webhook: {
         enabled: true,
         url: url,
-        webhookByEvents: false,
-        webhookBase64: base64,
+        byEvents: false,
+        base64: base64,
         events: events
       }
     }
     request(:post, "/webhook/set/#{encoded_name(name)}", body: payload)
+  end
+
+  def get_media_base64(name, message_record)
+    payload = { message: message_record, convertToMp4: false }
+    request(:post, "/chat/getBase64FromMediaMessage/#{encoded_name(name)}", body: payload)
   end
 
   def send_text(name, jid, text, quoted_external_id = nil)

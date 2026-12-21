@@ -74,22 +74,53 @@ class Whatsapp::LinkedDevice::IncomingMessageService < Whatsapp::IncomingMessage
 
   def download_attachment_file(attachment_payload)
     encoded = attachment_payload[:base64].to_s
+    fallback_mime_type = nil
     if encoded.blank?
-      log_ignored("missing base64 for #{message_type} message key=#{messages_data.first[:id]}")
-      return
+      gateway_media = fetch_media_base64_from_gateway
+      return if gateway_media.blank?
+
+      encoded = gateway_media[:base64].to_s
+      fallback_mime_type = gateway_media[:mimetype]
     end
 
-    build_attachment_io(encoded, attachment_payload)
+    build_attachment_io(encoded, attachment_payload, fallback_mime_type)
   rescue StandardError => e
     log_ignored("invalid base64 for #{message_type} message key=#{messages_data.first[:id]}: #{e.message}")
     nil
   end
 
-  def build_attachment_io(encoded, attachment_payload)
+  def fetch_media_base64_from_gateway
+    instance_name = gateway_instance_name
+    return log_missing_base64 if instance_name.blank?
+
+    response = Whatsapp::Gateway::Client.new.get_media_base64(instance_name, event_data_hash)
+    extract_gateway_media(response) || log_missing_base64
+  rescue StandardError => e
+    log_ignored("failed to download media for #{message_type} message key=#{messages_data.first[:id]}: #{e.message}")
+    nil
+  end
+
+  def gateway_instance_name
+    inbox.channel&.provider_connection&.dig('gateway_instance')
+  end
+
+  def extract_gateway_media(response)
+    encoded = response['base64'].presence || response[:base64].presence
+    return if encoded.blank?
+
+    { base64: encoded, mimetype: response['mimetype'].presence || response[:mimetype].presence }
+  end
+
+  def log_missing_base64
+    log_ignored("missing base64 for #{message_type} message key=#{messages_data.first[:id]}")
+    nil
+  end
+
+  def build_attachment_io(encoded, attachment_payload, fallback_mime_type = nil)
     decoded = Base64.decode64(encoded.sub(/\Adata:[^,]*,/, ''))
     io = StringIO.new(decoded)
     filename = attachment_payload[:filename].to_s
-    mime_type = attachment_payload[:mime_type].presence || 'application/octet-stream'
+    mime_type = attachment_payload[:mime_type].presence || fallback_mime_type.presence || 'application/octet-stream'
     io.define_singleton_method(:original_filename) { filename }
     io.define_singleton_method(:content_type) { mime_type }
     io
