@@ -27,6 +27,7 @@ const searchQuery = ref('');
 const highlightedIndex = ref(0);
 const searchInput = ref(null);
 const triggerRef = ref(null);
+const alignStart = ref(false);
 
 const toBCP47 = value => (value ? String(value).replace(/_/g, '-') : '');
 
@@ -108,8 +109,35 @@ const closeDropdown = ({ restoreFocus = false } = {}) => {
 
 const handleClickOutside = () => closeDropdown();
 
+const PANEL_WIDTH = 288;
+const VIEWPORT_EDGE_GAP = 8;
+const VIEWPORT_HORIZONTAL_PADDING = 16;
+
+const updatePanelAlignment = () => {
+  const trigger = triggerRef.value;
+  if (!trigger) return;
+
+  const rect = trigger.getBoundingClientRect();
+  const viewportWidth = window.innerWidth;
+  const panelWidth = Math.min(
+    PANEL_WIDTH,
+    viewportWidth - VIEWPORT_HORIZONTAL_PADDING
+  );
+  const isRtl =
+    document.documentElement.dir === 'rtl' ||
+    getComputedStyle(trigger).direction === 'rtl';
+
+  if (isRtl) {
+    alignStart.value =
+      rect.left + panelWidth <= viewportWidth - VIEWPORT_EDGE_GAP;
+  } else {
+    alignStart.value = rect.right - panelWidth < VIEWPORT_EDGE_GAP;
+  }
+};
+
 const openDropdown = () => {
   if (props.disabled) return;
+  updatePanelAlignment();
   isOpen.value = true;
   searchQuery.value = '';
   highlightedIndex.value = 0;
@@ -189,7 +217,8 @@ watch(filteredOptions, options => {
 
     <div
       v-if="isOpen"
-      class="absolute z-50 mt-1 w-72 max-w-[80vw] overflow-hidden rounded-lg border shadow-lg border-n-strong bg-n-solid-1 ltr:right-0 rtl:left-0"
+      class="absolute z-50 mt-1 w-72 max-w-[calc(100vw-1rem)] overflow-hidden rounded-lg border shadow-lg border-n-strong bg-n-solid-1"
+      :class="alignStart ? 'ltr:left-0 rtl:right-0' : 'ltr:right-0 rtl:left-0'"
       @keydown="onKeydown"
     >
       <div class="relative border-b border-n-weak">
