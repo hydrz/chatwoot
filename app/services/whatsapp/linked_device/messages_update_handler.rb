@@ -32,16 +32,19 @@ class Whatsapp::LinkedDevice::MessagesUpdateHandler
       data
     elsif data.is_a?(Hash) && data[:updates].present?
       data[:updates]
-    elsif data.is_a?(Hash) && (data[:key].present? || data[:keyId].present? || data[:key_id].present?)
+    elsif data.is_a?(Hash) && single_update?(data)
       [data]
     else
       []
     end
   end
 
+  def single_update?(data)
+    data[:key].present? || data[:keyId].present? || data[:key_id].present?
+  end
+
   def process_update(update)
-    key = update[:key].is_a?(Hash) ? update[:key].with_indifferent_access : ActiveSupport::HashWithIndifferentAccess.new
-    source_id = key[:id].presence || update[:keyId].presence || update[:key_id].presence
+    source_id = extract_source_id(update)
     status = update.dig(:update, :status)
     status = update[:status] if status.nil?
     mapped_status = map_status(status)
@@ -54,6 +57,11 @@ class Whatsapp::LinkedDevice::MessagesUpdateHandler
     return if message.blank?
 
     Messages::StatusUpdateService.new(message, mapped_status).perform
+  end
+
+  def extract_source_id(update)
+    key = update[:key].is_a?(Hash) ? update[:key].with_indifferent_access : ActiveSupport::HashWithIndifferentAccess.new
+    key[:id].presence || update[:keyId].presence || update[:key_id].presence
   end
 
   def map_status(status)
