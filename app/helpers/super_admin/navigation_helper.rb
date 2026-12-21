@@ -33,7 +33,7 @@ module SuperAdmin::NavigationHelper
   end
 
   def monitor_open?
-    controller_name.in? %w[instance_statuses user_diagnostics]
+    controller_name.in? %w[instance_statuses user_diagnostics whatsapp_gateway]
   end
 
   def settings_pages
@@ -92,6 +92,8 @@ module SuperAdmin::NavigationHelper
         active: controller_name == 'instance_statuses' },
       { label: t('super_admin.navigation.user_diagnostics'), url: super_admin_user_diagnostics_path, icon: 'i-lucide-stethoscope',
         active: controller_name == 'user_diagnostics' },
+      { label: t('super_admin.navigation.whatsapp_gateway'), url: super_admin_whatsapp_gateway_path, icon: 'i-lucide-qr-code',
+        active: controller_name == 'whatsapp_gateway' },
       { label: t('super_admin.navigation.sidekiq_dashboard'), url: sidekiq_web_path, icon: 'i-lucide-layers', external: true }
     ]
   end

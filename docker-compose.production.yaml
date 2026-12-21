@@ -57,7 +57,30 @@ services:
     ports:
       - '127.0.0.1:6379:6379'
 
+  whatsapp-gateway:
+    image: evoapicloud/evolution-api:v2.3.8
+    restart: always
+    depends_on:
+      - postgres
+    ports:
+      - '127.0.0.1:8080:8080'
+    volumes:
+      - whatsapp_gateway_instances:/evolution/instances
+    environment:
+      - SERVER_URL=http://whatsapp-gateway:8080
+      - AUTHENTICATION_API_KEY=${WHATSAPP_GATEWAY_API_KEY}
+      - DATABASE_PROVIDER=postgresql
+      - DATABASE_CONNECTION_URI=postgresql://evolution:${WHATSAPP_GATEWAY_DB_PASSWORD}@postgres:5432/evolution?schema=public
+      - DATABASE_CONNECTION_CLIENT_NAME=evolution_chatwoot
+      - CACHE_REDIS_ENABLED=false
+      - CACHE_LOCAL_ENABLED=true
+      - CHATWOOT_ENABLED=false
+      - LANGUAGE=en-US
+    mem_limit: 512m
+    cpus: 0.5
+
 volumes:
   storage_data:
   postgres_data:
   redis_data:
+  whatsapp_gateway_instances:

@@ -1016,6 +1016,28 @@ en:
     instance_status:
       description: 'Versions and connection status of the services this installation runs on.'
       details: 'Details'
+    whatsapp_gateway:
+      title: 'WhatsApp gateway'
+      description: 'Deployment status and linked device instances served by the internal WhatsApp gateway.'
+      not_configured:
+        title: 'Gateway is not configured'
+        instructions: 'Set WHATSAPP_GATEWAY_URL and WHATSAPP_GATEWAY_API_KEY in the deployment .env file.'
+        restart: 'Restart the Chatwoot and Sidekiq services after updating .env so Rails can reach the gateway.'
+      health:
+        title: 'Gateway health'
+        online: 'Online'
+        offline: 'Offline'
+        version: 'Version'
+        error: 'Could not reach the WhatsApp gateway.'
+      instances:
+        title: 'Instances'
+        error: 'Could not load instances from the WhatsApp gateway.'
+        empty: 'No instances have been created yet.'
+        columns:
+          name: 'Instance'
+          status: 'Status'
+          number: 'Number / owner'
+          profile: 'Profile name'
     login:
       heading: 'Howdy, admin 👋'
       email: 'Email Address'
@@ -1049,6 +1071,7 @@ en:
       overview: 'Overview'
       instance_health: 'Instance Health'
       user_diagnostics: 'User Diagnostics'
+      whatsapp_gateway: 'WhatsApp gateway'
       sidekiq_dashboard: 'Sidekiq Dashboard'
       tabs:
         agent_bots: 'Bots'
