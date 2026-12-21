@@ -238,6 +238,32 @@ describe('TranslateTargetLanguageSelect', () => {
     wrapper.unmount();
   });
 
+  it('renders the panel with mobile bottom-sheet classes and a dismissible backdrop', async () => {
+    const wrapper = mountSelect({ locale: 'en' });
+    await openSelect(wrapper);
+
+    const panel = panelElement(wrapper);
+    expect(panel.classList.contains('max-sm:fixed')).toBe(true);
+    expect(panel.classList.contains('max-sm:inset-x-0')).toBe(true);
+    expect(panel.classList.contains('max-sm:bottom-0')).toBe(true);
+    expect(panel.classList.contains('max-sm:w-full')).toBe(true);
+    expect(panel.classList.contains('max-sm:max-w-none')).toBe(true);
+
+    const listbox = wrapper.find('[role="listbox"]');
+    expect(listbox.classes()).toContain('max-sm:max-h-[60vh]');
+
+    const backdrop = wrapper.find('.bg-n-alpha-black1');
+    expect(backdrop.exists()).toBe(true);
+    expect(backdrop.classes()).toContain('sm:hidden');
+    expect(backdrop.classes()).toContain('fixed');
+
+    await backdrop.trigger('click');
+    await nextTick();
+
+    expect(wrapper.find('[role="listbox"]').exists()).toBe(false);
+    wrapper.unmount();
+  });
+
   it('falls back to the provided label when the language name is unknown', async () => {
     const wrapper = mountSelect({
       locale: 'zh_CN',
