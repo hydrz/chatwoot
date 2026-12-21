@@ -6,6 +6,7 @@ import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import Whatsapp from '../channels/Whatsapp.vue';
 import WhatsappEmbeddedSignup from '../channels/WhatsappEmbeddedSignup.vue';
 import WhatsappManualSetup from '../channels/WhatsappManualSetup.vue';
+import WhatsappLinkedDeviceSetup from '../channels/WhatsappLinkedDeviceSetup.vue';
 
 vi.mock('vue-router');
 vi.mock('dashboard/composables/useAccount');
@@ -53,6 +54,33 @@ describe('WhatsApp inbox setup', () => {
     expect(
       wrapper.findComponent({ name: 'WhatsappAccessRequestDialog' }).exists()
     ).toBe(false);
+  });
+
+  it('routes the linked device provider card to the QR setup wizard', () => {
+    const wrapper = mountSetup({ quickSetupEnabled: false, query: {} });
+    const providers = wrapper.findAllComponents({ name: 'ChannelSelector' });
+    const linkedDeviceProvider = providers[2];
+
+    expect(linkedDeviceProvider.props('title')).toBe(
+      'SETTINGS.INBOXES.WHATSAPP_LINKED_DEVICE.PROVIDER.TITLE'
+    );
+    linkedDeviceProvider.vm.$emit('click');
+    expect(push).toHaveBeenCalledWith({
+      name: 'whatsapp',
+      params: {},
+      query: { provider: 'linked_device' },
+    });
+  });
+
+  it('renders the linked device QR setup for the linked device provider', () => {
+    const wrapper = mountSetup({
+      quickSetupEnabled: false,
+      query: { provider: 'linked_device' },
+    });
+
+    expect(wrapper.findComponent(WhatsappLinkedDeviceSetup).exists()).toBe(
+      true
+    );
   });
 
   it('describes the available setup and routes accounts without the flag to manual setup', () => {

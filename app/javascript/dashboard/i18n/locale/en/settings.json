@@ -313,7 +313,69 @@
   "CONFIRM_EMAIL": "Verifying...",
   "SETTINGS": {
     "INBOXES": {
-      "NEW_INBOX": "Add Inbox"
+      "NEW_INBOX": "Add Inbox",
+      "WHATSAPP_LINKED_DEVICE": {
+        "PROVIDER": {
+          "TITLE": "Scan QR code (linked device)",
+          "DESCRIPTION": "Connect by linking a device via QR code (unofficial method)"
+        },
+        "SETUP": {
+          "TITLE": "Scan QR code (linked device)",
+          "DESCRIPTION": "Link a WhatsApp account to this inbox by scanning a QR code."
+        },
+        "RISK": {
+          "TITLE": "Risk confirmation",
+          "DESCRIPTION": "Linking a device by scanning uses an unofficial protocol, which carries the risk of your account being restricted or banned. Linked devices that have not been used with the primary phone to open WhatsApp for more than 14 days may be automatically unlinked. For important customer service numbers, please use WhatsApp Cloud API.",
+          "ACKNOWLEDGEMENT": "I understand the risk"
+        },
+        "NAME": {
+          "TITLE": "Name your inbox",
+          "DESCRIPTION": "Enter a name so your team can identify this inbox.",
+          "LABEL": "Inbox name",
+          "PLACEHOLDER": "e.g. Sales WhatsApp"
+        },
+        "SCAN": {
+          "TITLE": "Scan the QR code",
+          "INSTRUCTION": "Open WhatsApp on your phone, go to Linked devices, and scan this QR code.",
+          "QR_ALT": "WhatsApp linked device QR code",
+          "QR_EXPIRED": "The QR code expired or timed out. Refresh it to get a new code.",
+          "REFRESH_QR": "Refresh QR code",
+          "SUCCESS_TITLE": "Connected",
+          "SUCCESS_MESSAGE": "Your phone has been linked to this inbox.",
+          "CONNECTED_NUMBER": "Connected number: {number}"
+        },
+        "STATUS": {
+          "CONNECTED": "Connected",
+          "CONNECTING": "Connecting",
+          "DISCONNECTED": "Disconnected"
+        },
+        "ACTIONS": {
+          "CONTINUE": "Continue",
+          "BACK": "Back",
+          "CREATE": "Create inbox",
+          "FINISH": "Finish"
+        },
+        "ERRORS": {
+          "CREATE": "Failed to create the inbox. Please try again.",
+          "REFRESH_QR": "Failed to refresh the QR code. Please try again."
+        },
+        "CONNECTION_CARD": {
+          "TITLE": "Device connection",
+          "CONNECTED_NUMBER": "Connected number: {number}",
+          "RECONNECT": "Reconnect",
+          "DISCONNECT": "Disconnect",
+          "LOAD_ERROR": "Failed to load the connection status.",
+          "RECONNECT_ERROR": "Failed to reconnect. Please try again.",
+          "DISCONNECT_SUCCESS": "Disconnected successfully",
+          "DISCONNECT_ERROR": "Failed to disconnect. Please try again.",
+          "DISCONNECT_CONFIRM": {
+            "TITLE": "Disconnect device",
+            "DESCRIPTION": "Are you sure you want to disconnect this linked device? This inbox will stop sending and receiving WhatsApp messages until you reconnect.",
+            "CONFIRM": "Disconnect",
+            "CANCEL": "Cancel"
+          }
+        }
+      }
     }
   },
   "SIDEBAR": {

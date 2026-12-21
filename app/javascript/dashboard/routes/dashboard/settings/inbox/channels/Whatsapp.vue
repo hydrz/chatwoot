@@ -7,6 +7,7 @@ import ThreeSixtyDialogWhatsapp from './360DialogWhatsapp.vue';
 import CloudWhatsapp from './CloudWhatsapp.vue';
 import WhatsappManualSetup from './WhatsappManualSetup.vue';
 import WhatsappEmbeddedSignup from './WhatsappEmbeddedSignup.vue';
+import WhatsappLinkedDeviceSetup from './WhatsappLinkedDeviceSetup.vue';
 import ChannelSelector from 'dashboard/components/ChannelSelector.vue';
 import Banner from 'dashboard/components-next/banner/Banner.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
@@ -30,6 +31,7 @@ const PROVIDER_TYPES = {
   WHATSAPP_EMBEDDED: 'whatsapp_embedded',
   WHATSAPP_MANUAL: 'whatsapp_manual',
   THREE_SIXTY_DIALOG: '360dialog',
+  LINKED_DEVICE: 'linked_device',
 };
 
 const hasWhatsappAppId = computed(() => {
@@ -80,6 +82,14 @@ const availableProviders = computed(() => [
     title: t('INBOX_MGMT.ADD.WHATSAPP.PROVIDERS.TWILIO'),
     description: t('INBOX_MGMT.ADD.WHATSAPP.PROVIDERS.TWILIO_DESC'),
     icon: 'i-woot-twilio',
+  },
+  {
+    key: PROVIDER_TYPES.LINKED_DEVICE,
+    title: t('SETTINGS.INBOXES.WHATSAPP_LINKED_DEVICE.PROVIDER.TITLE'),
+    description: t(
+      'SETTINGS.INBOXES.WHATSAPP_LINKED_DEVICE.PROVIDER.DESCRIPTION'
+    ),
+    icon: 'i-woot-whatsapp',
   },
 ]);
 
@@ -214,6 +224,9 @@ const handleManualLinkClick = () => {
         />
         <ThreeSixtyDialogWhatsapp
           v-else-if="selectedProvider === PROVIDER_TYPES.THREE_SIXTY_DIALOG"
+        />
+        <WhatsappLinkedDeviceSetup
+          v-else-if="selectedProvider === PROVIDER_TYPES.LINKED_DEVICE"
         />
         <CloudWhatsapp v-else />
       </div>

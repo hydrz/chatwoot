@@ -290,7 +290,69 @@
   "CONFIRM_EMAIL": "正在验证...",
   "SETTINGS": {
     "INBOXES": {
-      "NEW_INBOX": "添加收件箱"
+      "NEW_INBOX": "添加收件箱",
+      "WHATSAPP_LINKED_DEVICE": {
+        "PROVIDER": {
+          "TITLE": "扫码登录（关联设备）",
+          "DESCRIPTION": "通过扫码关联设备接入（非官方方式）"
+        },
+        "SETUP": {
+          "TITLE": "扫码登录（关联设备）",
+          "DESCRIPTION": "通过扫描二维码将 WhatsApp 账号关联到当前收件箱。"
+        },
+        "RISK": {
+          "TITLE": "风险确认",
+          "DESCRIPTION": "扫码关联使用非官方协议，存在账号被限制或封禁的风险；关联设备超过 14 天未使用主手机打开 WhatsApp 可能被自动解除关联。重要客服号码请使用 WhatsApp 云 API。",
+          "ACKNOWLEDGEMENT": "我已了解风险"
+        },
+        "NAME": {
+          "TITLE": "填写收件箱名称",
+          "DESCRIPTION": "输入名称，方便团队识别该收件箱。",
+          "LABEL": "收件箱名称",
+          "PLACEHOLDER": "例如：销售 WhatsApp"
+        },
+        "SCAN": {
+          "TITLE": "扫描二维码",
+          "INSTRUCTION": "请打开手机 WhatsApp，进入「已关联设备」，扫描此二维码。",
+          "QR_ALT": "WhatsApp 关联设备二维码",
+          "QR_EXPIRED": "二维码已过期或等待超时，请刷新获取新二维码。",
+          "REFRESH_QR": "刷新二维码",
+          "SUCCESS_TITLE": "已连接",
+          "SUCCESS_MESSAGE": "手机已成功关联到当前收件箱。",
+          "CONNECTED_NUMBER": "已连接号码：{number}"
+        },
+        "STATUS": {
+          "CONNECTED": "已连接",
+          "CONNECTING": "连接中",
+          "DISCONNECTED": "未连接"
+        },
+        "ACTIONS": {
+          "CONTINUE": "继续",
+          "BACK": "返回",
+          "CREATE": "创建收件箱",
+          "FINISH": "完成"
+        },
+        "ERRORS": {
+          "CREATE": "创建收件箱失败，请重试。",
+          "REFRESH_QR": "刷新二维码失败，请重试。"
+        },
+        "CONNECTION_CARD": {
+          "TITLE": "设备连接",
+          "CONNECTED_NUMBER": "已连接号码：{number}",
+          "RECONNECT": "重新连接",
+          "DISCONNECT": "断开连接",
+          "LOAD_ERROR": "加载连接状态失败。",
+          "RECONNECT_ERROR": "重新连接失败，请重试。",
+          "DISCONNECT_SUCCESS": "已断开连接",
+          "DISCONNECT_ERROR": "断开连接失败，请重试。",
+          "DISCONNECT_CONFIRM": {
+            "TITLE": "断开连接",
+            "DESCRIPTION": "确定要断开此关联设备吗？断开后，收件箱将无法收发 WhatsApp 消息，直到重新连接。",
+            "CONFIRM": "断开连接",
+            "CANCEL": "取消"
+          }
+        }
+      }
     }
   },
   "SIDEBAR": {

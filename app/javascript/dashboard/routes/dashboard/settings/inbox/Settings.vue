@@ -35,6 +35,7 @@ import AccountHealth from './components/AccountHealth.vue';
 import TwilioHealth from './components/TwilioHealth.vue';
 import WhatsappManualMigrationDialog from './components/WhatsappManualMigrationDialog.vue';
 import WhatsappManualMigrationBanner from './components/WhatsappManualMigrationBanner.vue';
+import WhatsappLinkedDeviceConnectionCard from './components/WhatsappLinkedDeviceConnectionCard.vue';
 import { FEATURE_FLAGS } from '../../../../featureFlags';
 import SenderNameExamplePreview from './components/SenderNameExamplePreview.vue';
 import LockToSingleConversationPreview from './components/LockToSingleConversationPreview.vue';
@@ -94,6 +95,7 @@ export default {
     TwilioHealth,
     WhatsappManualMigrationDialog,
     WhatsappManualMigrationBanner,
+    WhatsappLinkedDeviceConnectionCard,
     Widget,
     AccessToken,
     Icon,
@@ -181,6 +183,11 @@ export default {
     },
     shouldShowWhatsAppConfiguration() {
       return this.isAWhatsAppCloudChannel;
+    },
+    isWhatsAppLinkedDevice() {
+      return (
+        this.isAWhatsAppChannel && this.inbox?.provider === 'linked_device'
+      );
     },
     isBandwidthInbox() {
       return this.inbox.channel_type === INBOX_TYPES.SMS;
@@ -951,6 +958,13 @@ export default {
           class="mx-6 mb-6"
           :class="bannerMaxWidth"
           @start="openWhatsAppManualMigrationDialog"
+        />
+        <WhatsappLinkedDeviceConnectionCard
+          v-if="isWhatsAppLinkedDevice && inbox?.id"
+          :key="inbox.id"
+          :inbox="inbox"
+          class="mx-6 mb-4"
+          :class="bannerMaxWidth"
         />
 
         <div
