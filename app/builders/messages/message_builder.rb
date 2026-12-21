@@ -178,11 +178,14 @@ class Messages::MessageBuilder
       source_id: @params[:source_id]
     }.merge(external_created_at).merge(automation_rule_id).merge(campaign_id).merge(template_params)
 
-    if translations.present?
-      params[:translations] = translations
-      params[:translation_provider] = translation_provider if translation_provider.present?
-    end
+    merge_translations(params)
+  end
 
+  def merge_translations(params)
+    return params if translations.blank?
+
+    params[:translations] = translations
+    params[:translation_provider] = translation_provider if translation_provider.present?
     params
   end
 

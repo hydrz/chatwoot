@@ -61,12 +61,7 @@ class Api::V1::Accounts::Conversations::MessagesController < Api::V1::Accounts::
     return render_could_not_create_error(I18n.t('errors.messages.translation.content_blank')) if content.blank?
     return render_could_not_create_error(I18n.t('errors.messages.translation.target_language_blank')) if target_language.blank?
 
-    @message = @conversation.messages.build(
-      account_id: @conversation.account_id,
-      inbox_id: @conversation.inbox_id,
-      content: content,
-      content_attributes: {}
-    )
+    @message = build_draft_message(content)
     translated_content = translate_message
     return render_could_not_create_error(I18n.t('errors.messages.translation.failed')) if translated_content.blank?
 
@@ -87,6 +82,15 @@ class Api::V1::Accounts::Conversations::MessagesController < Api::V1::Accounts::
 
   def translation_provider
     'google_translate'
+  end
+
+  def build_draft_message(content)
+    @conversation.messages.build(
+      account_id: @conversation.account_id,
+      inbox_id: @conversation.inbox_id,
+      content: content,
+      content_attributes: {}
+    )
   end
 
   def translate_message
