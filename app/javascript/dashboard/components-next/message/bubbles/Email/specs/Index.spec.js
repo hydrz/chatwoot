@@ -4,16 +4,6 @@ import EmailBubble from '../Index.vue';
 import { provideMessageContext } from '../../../provider.js';
 import { MESSAGE_TYPES } from '../../../constants';
 
-vi.mock('dashboard/composables/useTranslations', async () => {
-  const { ref: makeRef } = await import('vue');
-  return {
-    useTranslations: () => ({
-      hasTranslations: makeRef(false),
-      translationContent: makeRef(''),
-    }),
-  };
-});
-
 const html = '<p>Latest reply</p><div class="gmail_quote">Older reply</div>';
 
 const mountBubble = contentAttributes => {
@@ -31,7 +21,6 @@ const mountBubble = contentAttributes => {
         }),
         attachments: ref([]),
         messageType: ref(MESSAGE_TYPES.OUTGOING),
-        showingOriginal: ref(false),
       });
     },
     template: '<EmailBubble />',

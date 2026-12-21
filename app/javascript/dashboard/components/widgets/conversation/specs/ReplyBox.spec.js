@@ -7,6 +7,12 @@ import WhatsappTemplates from '../WhatsappTemplates/Modal.vue';
 import { emitter } from 'shared/helpers/mitt';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
 import { appendSignature } from 'dashboard/helper/editorHelper';
+import {
+  getStoredTranslationTarget,
+  setStoredTranslationTarget,
+  translationTargetStorageKey,
+} from 'dashboard/helper/outgoingTranslation';
+import { LocalStorage } from 'shared/helpers/localStorage';
 
 const CHANNELS = [
   { name: 'WhatsApp Cloud', inbox: { channel_type: 'Channel::Whatsapp' } },
@@ -670,6 +676,58 @@ describe('ReplyBox', () => {
         ]
       ).toBeUndefined();
       wrapper.unmount();
+    });
+
+    it('uses the per-conversation choice first and stores a new choice on that conversation only', async () => {
+      LocalStorage.clearAll();
+      const chat = {
+        ...REPLIABLE,
+        id: 5,
+        additional_attributes: { conversation_language: 'French' },
+      };
+      setStoredTranslationTarget(1, 'es');
+      setStoredTranslationTarget(1, 'de', 5);
+
+      const { wrapper } = mountTranslatable({ chat });
+      await flushPromises();
+
+      expect(wrapper.vm.translationTargetLanguage).toBe('de');
+
+      wrapper.vm.onTranslateTargetLanguageChange('ja');
+
+      expect(wrapper.vm.translationTargetLanguage).toBe('ja');
+      expect(getStoredTranslationTarget(1, 5)).toBe('ja');
+      expect(
+        window.localStorage.getItem(translationTargetStorageKey(1))
+      ).toBeTruthy();
+      expect(LocalStorage.get(translationTargetStorageKey(1))).toBe('es');
+      wrapper.unmount();
+      LocalStorage.clearAll();
+    });
+
+    it('resyncs the target when switching conversations', async () => {
+      LocalStorage.clearAll();
+      const { wrapper } = mountTranslatable({
+        chat: {
+          ...REPLIABLE,
+          id: 5,
+          additional_attributes: { conversation_language: 'French' },
+        },
+      });
+      await flushPromises();
+      wrapper.vm.onTranslateTargetLanguageChange('de');
+      await nextTick();
+
+      wrapper.vm.$store.commit('selectChat', {
+        ...REPLIABLE,
+        id: 6,
+        additional_attributes: { conversation_language: 'French' },
+      });
+      await flushPromises();
+
+      expect(wrapper.vm.translationTargetLanguage).toBe('fr');
+      wrapper.unmount();
+      LocalStorage.clearAll();
     });
 
     it('hides the selector when auto-translate is disabled for the account', async () => {

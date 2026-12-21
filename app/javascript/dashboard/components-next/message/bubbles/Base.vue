@@ -24,7 +24,6 @@ const {
   shouldGroupWithNext,
   id,
   isCaptainMessage,
-  showingOriginal,
 } = useMessageContext();
 const { t } = useI18n();
 
@@ -140,11 +139,7 @@ const replyToPreview = computed(() => {
         :message-id="id"
         class="mt-2"
       >
-        <TranslationToggle
-          :icon="false"
-          :showing-original="showingOriginal"
-          @toggle="showingOriginal = !showingOriginal"
-        />
+        <TranslationToggle :icon="false" />
         <template #meta>
           <MessageMeta
             class="shrink-0 whitespace-nowrap"

@@ -28,10 +28,10 @@ describe('outgoingTranslation', () => {
     expect(findLanguageId('unknown')).toBe('');
   });
 
-  it('defaults to the conversation language and persists a per-account choice', () => {
+  it('prefers the conversation choice, then the conversation language, then the account fallback', () => {
     expect(
-      getInitialTranslationTarget({ accountId: 1, language: 'French' })
-    ).toBe('fr');
+      getInitialTranslationTarget({ accountId: 1, conversationId: 5 })
+    ).toBe('');
 
     setStoredTranslationTarget(1, 'de');
 
@@ -41,19 +41,52 @@ describe('outgoingTranslation', () => {
       window.localStorage.getItem(translationTargetStorageKey(1))
     ).toBeTruthy();
     expect(
-      getInitialTranslationTarget({ accountId: 1, language: 'French' })
-    ).toBe('de');
-    expect(
-      getInitialTranslationTarget({ accountId: 2, language: 'French' })
+      getInitialTranslationTarget({
+        accountId: 1,
+        conversationId: 5,
+        language: 'French',
+      })
     ).toBe('fr');
+    expect(
+      getInitialTranslationTarget({ accountId: 1, conversationId: 5 })
+    ).toBe('de');
+
+    setStoredTranslationTarget(1, 'es', 5);
+
+    expect(getStoredTranslationTarget(1, 5)).toBe('es');
+    expect(getStoredTranslationTarget(1, 6)).toBe('');
+    expect(
+      window.localStorage.getItem(translationTargetStorageKey(1, 5))
+    ).toBeTruthy();
+    expect(
+      getInitialTranslationTarget({
+        accountId: 1,
+        conversationId: 5,
+        language: 'French',
+      })
+    ).toBe('es');
+    expect(
+      getInitialTranslationTarget({
+        accountId: 1,
+        conversationId: 6,
+        language: 'French',
+      })
+    ).toBe('fr');
+    expect(
+      getInitialTranslationTarget({ accountId: 2, conversationId: 5 })
+    ).toBe('');
   });
 
   it('ignores an unknown stored language', () => {
-    LocalStorage.set(translationTargetStorageKey(1), 'not-a-language');
+    LocalStorage.set(translationTargetStorageKey(1, 5), 'not-a-language');
 
-    expect(getStoredTranslationTarget(1)).toBe('');
+    expect(getStoredTranslationTarget(1, 5)).toBe('');
     expect(
-      getInitialTranslationTarget({ accountId: 1, language: 'French' })
+      getInitialTranslationTarget({
+        accountId: 1,
+        conversationId: 5,
+        language: 'French',
+      })
     ).toBe('fr');
   });
 

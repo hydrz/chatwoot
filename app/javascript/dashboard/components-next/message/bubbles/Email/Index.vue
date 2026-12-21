@@ -14,15 +14,12 @@ import TranslationToggle from 'dashboard/components-next/message/TranslationTogg
 
 import { useMessageContext } from '../../provider.js';
 import { MESSAGE_TYPES } from 'next/message/constants.js';
-import { useTranslations } from 'dashboard/composables/useTranslations';
 
 const {
   content,
   contentAttributes,
   attachments,
   messageType,
-  contactSide,
-  showingOriginal,
   isCaptainMessage,
 } = useMessageContext();
 
@@ -37,14 +34,6 @@ onMounted(() => {
 
 const isOutgoing = computed(() => messageType.value === MESSAGE_TYPES.OUTGOING);
 const isIncoming = computed(() => !isOutgoing.value);
-
-const { hasTranslations, translationContent } = useTranslations(
-  contentAttributes,
-  contactSide
-);
-const showsTranslation = computed(
-  () => hasTranslations.value && !showingOriginal.value
-);
 
 const originalEmailText = computed(() => {
   const text =
@@ -65,43 +54,20 @@ const hasEmailContent = computed(() => {
   );
 });
 
-const messageContent = computed(() =>
-  showsTranslation.value ? translationContent.value : content.value
-);
-
-const textToShow = computed(() =>
-  showsTranslation.value ? translationContent.value : originalEmailText.value
-);
-
-const fullHTML = computed(() =>
-  showsTranslation.value ? translationContent.value : originalEmailHtml.value
-);
-
 const isForwarded = computed(
   () => !!contentAttributes.value?.forwardedMessageId
 );
 
 const unquotedHTML = computed(() =>
   isForwarded.value
-    ? fullHTML.value
-    : EmailQuoteExtractor.extractQuotes(fullHTML.value)
+    ? originalEmailHtml.value
+    : EmailQuoteExtractor.extractQuotes(originalEmailHtml.value)
 );
 
 const hasQuotedMessage = computed(
-  () => !isForwarded.value && EmailQuoteExtractor.hasQuotes(fullHTML.value)
+  () =>
+    !isForwarded.value && EmailQuoteExtractor.hasQuotes(originalEmailHtml.value)
 );
-
-// Ensure unique keys for <Letter> when toggling between original and translated views.
-// This forces Vue to re-render the component and update content correctly.
-const translationKeySuffix = computed(() => {
-  if (showingOriginal.value) return 'original';
-  if (hasTranslations.value) return 'translated';
-  return 'original';
-});
-
-const handleSeeOriginal = () => {
-  showingOriginal.value = !showingOriginal.value;
-};
 </script>
 
 <template>
@@ -148,24 +114,24 @@ const handleSeeOriginal = () => {
         <FormattedContent
           v-if="isOutgoing && content && !hasEmailContent"
           class="text-n-slate-12"
-          :content="messageContent"
+          :content="content"
         />
         <template v-else>
           <Letter
             v-if="showQuotedMessage"
-            :key="`letter-quoted-${translationKeySuffix}`"
+            key="letter-quoted"
             class-name="prose prose-bubble !max-w-none letter-render"
             :allowed-css-properties="[
               ...allowedCssProperties,
               'transform',
               'transform-origin',
             ]"
-            :html="fullHTML"
-            :text="textToShow"
+            :html="originalEmailHtml"
+            :text="originalEmailText"
           />
           <Letter
             v-else
-            :key="`letter-unquoted-${translationKeySuffix}`"
+            key="letter-unquoted"
             class-name="prose prose-bubble !max-w-none letter-render"
             :html="unquotedHTML"
             :allowed-css-properties="[
@@ -173,7 +139,7 @@ const handleSeeOriginal = () => {
               'transform',
               'transform-origin',
             ]"
-            :text="textToShow"
+            :text="originalEmailText"
           />
         </template>
         <button
@@ -197,12 +163,7 @@ const handleSeeOriginal = () => {
         </button>
       </div>
     </section>
-    <TranslationToggle
-      v-if="!isCaptainMessage"
-      class="py-2 px-3"
-      :showing-original="showingOriginal"
-      @toggle="handleSeeOriginal"
-    />
+    <TranslationToggle v-if="!isCaptainMessage" class="py-2 px-3" />
     <section
       v-if="Array.isArray(attachments) && attachments.length"
       class="px-4 pb-4 space-y-2"

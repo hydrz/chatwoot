@@ -1,17 +1,19 @@
 import { config, mount } from '@vue/test-utils';
+import { nextTick } from 'vue';
 import { createI18n } from 'vue-i18n';
 import enConversation from 'dashboard/i18n/locale/en/conversation.json';
+import enComponents from 'dashboard/i18n/locale/en/components.json';
 import zhCNConversation from 'dashboard/i18n/locale/zh_CN/conversation.json';
+import zhCNComponents from 'dashboard/i18n/locale/zh_CN/components.json';
 import TranslateTargetLanguageSelect from '../TranslateTargetLanguageSelect.vue';
 
 const LANGUAGES = [
   { value: 'en', label: 'English' },
   { value: 'zh', label: 'Chinese' },
   { value: 'ja', label: 'Japanese' },
+  { value: 'ar', label: 'Arabic' },
   { value: 'pt_BR', label: 'Portuguese (Brazil)' },
 ];
-
-const AUTONYMS = ['English', '中文', '日本語', 'português (Brasil)'];
 
 const originalPlugins = config.global.plugins;
 
@@ -20,7 +22,10 @@ const mountSelect = ({ locale = 'en', props = {} } = {}) => {
     createI18n({
       legacy: false,
       locale,
-      messages: { en: enConversation, zh_CN: zhCNConversation },
+      messages: {
+        en: { ...enConversation, ...enComponents },
+        zh_CN: { ...zhCNConversation, ...zhCNComponents },
+      },
     }),
   ];
 
@@ -30,57 +35,47 @@ const mountSelect = ({ locale = 'en', props = {} } = {}) => {
       languages: LANGUAGES,
       ...props,
     },
+    attachTo: document.body,
   });
 };
 
+const openSelect = async wrapper => {
+  await wrapper.find('button').trigger('click');
+  await nextTick();
+};
+
+const search = async (wrapper, value) => {
+  await wrapper.find('input[type="search"]').setValue(value);
+  await nextTick();
+};
+
+const optionRows = wrapper => wrapper.findAll('[data-language-option]');
+
+const optionTitles = wrapper => optionRows(wrapper).map(row => row.text());
+
 afterEach(() => {
   config.global.plugins = originalPlugins;
+  document.body.innerHTML = '';
 });
 
 describe('TranslateTargetLanguageSelect', () => {
-  it('renders each language with its own autonym under the English interface', () => {
+  it('shows the selected autonym on the trigger under the English interface', () => {
     const wrapper = mountSelect({ locale: 'en' });
 
-    expect(wrapper.findAll('option').map(option => option.text())).toEqual(
-      AUTONYMS
-    );
-    expect(wrapper.find('select').attributes('aria-label')).toBe(
+    expect(wrapper.find('button').text()).toBe('中文');
+    expect(wrapper.find('button').attributes('aria-label')).toBe(
       'Translate replies to'
     );
     wrapper.unmount();
   });
 
-  it('keeps the same autonyms under the Chinese interface', () => {
+  it('keeps the selected autonym and localized aria label under the Chinese interface', () => {
     const wrapper = mountSelect({ locale: 'zh_CN' });
 
-    expect(wrapper.findAll('option').map(option => option.text())).toEqual(
-      AUTONYMS
-    );
-    expect(wrapper.find('select').attributes('aria-label')).toBe(
+    expect(wrapper.find('button').text()).toBe('中文');
+    expect(wrapper.find('button').attributes('aria-label')).toBe(
       '将回复翻译为'
     );
-    wrapper.unmount();
-  });
-
-  it('emits the language id when a new language is selected', async () => {
-    const wrapper = mountSelect({ locale: 'zh_CN' });
-
-    await wrapper.find('select').setValue('pt_BR');
-
-    expect(wrapper.emitted('update:modelValue')).toEqual([['pt_BR']]);
-    wrapper.unmount();
-  });
-
-  it('falls back to the provided label when the language name is unknown', () => {
-    const wrapper = mountSelect({
-      locale: 'zh_CN',
-      props: {
-        modelValue: 'zzz',
-        languages: [{ value: 'zzz', label: 'Fallback label' }],
-      },
-    });
-
-    expect(wrapper.find('option').text()).toBe('Fallback label');
     wrapper.unmount();
   });
 
@@ -90,7 +85,137 @@ describe('TranslateTargetLanguageSelect', () => {
       props: { modelValue: '' },
     });
 
-    expect(wrapper.find('option').text()).toBe('选择语言');
+    expect(wrapper.find('button').text()).toBe('选择语言');
+    wrapper.unmount();
+  });
+
+  it('renders each option with its autonym and an English subtitle only when they differ', async () => {
+    const wrapper = mountSelect({ locale: 'zh_CN' });
+    await openSelect(wrapper);
+
+    expect(optionTitles(wrapper)).toEqual([
+      'English',
+      '中文Chinese',
+      '日本語Japanese',
+      'العربيةArabic',
+      'português (Brasil)Portuguese (Brazil)',
+    ]);
+    const englishRow = optionRows(wrapper)[0];
+    expect(englishRow.find('[data-language-subtitle]').exists()).toBe(false);
+    const chineseRow = optionRows(wrapper)[1];
+    expect(chineseRow.find('[data-language-subtitle]').text()).toBe('Chinese');
+    wrapper.unmount();
+  });
+
+  it('filters by autonym, English name, UI-language name and language code', async () => {
+    const wrapper = mountSelect({ locale: 'zh_CN' });
+    await openSelect(wrapper);
+
+    await search(wrapper, '日本語');
+    expect(optionRows(wrapper)).toHaveLength(1);
+    expect(optionRows(wrapper)[0].text()).toContain('日本語');
+
+    await search(wrapper, 'Chinese');
+    expect(optionRows(wrapper)).toHaveLength(1);
+    expect(optionRows(wrapper)[0].text()).toContain('中文');
+
+    await search(wrapper, '阿拉伯语');
+    expect(optionRows(wrapper)).toHaveLength(1);
+    expect(optionRows(wrapper)[0].text()).toContain('العربية');
+
+    await search(wrapper, 'pt_BR');
+    expect(optionRows(wrapper)).toHaveLength(1);
+    expect(optionRows(wrapper)[0].text()).toContain('português (Brasil)');
+    wrapper.unmount();
+  });
+
+  it('selects the first filtered option with Enter and closes the panel', async () => {
+    const wrapper = mountSelect({ locale: 'en' });
+    await openSelect(wrapper);
+    await search(wrapper, 'Japanese');
+
+    await wrapper
+      .find('input[type="search"]')
+      .trigger('keydown', { key: 'Enter' });
+
+    expect(wrapper.emitted('update:modelValue')).toEqual([['ja']]);
+    expect(wrapper.find('[role="listbox"]').exists()).toBe(false);
+    wrapper.unmount();
+  });
+
+  it('moves the highlight with arrow keys and selects it with Enter', async () => {
+    const wrapper = mountSelect({ locale: 'en' });
+    await openSelect(wrapper);
+    const input = wrapper.find('input[type="search"]');
+
+    await input.trigger('keydown', { key: 'ArrowDown' });
+    await nextTick();
+
+    expect(optionRows(wrapper)[1].classes()).toContain('bg-n-alpha-2');
+
+    await input.trigger('keydown', { key: 'Enter' });
+
+    expect(wrapper.emitted('update:modelValue')).toEqual([['zh']]);
+    wrapper.unmount();
+  });
+
+  it('closes the panel with Escape', async () => {
+    const wrapper = mountSelect({ locale: 'en' });
+    await openSelect(wrapper);
+
+    await wrapper
+      .find('input[type="search"]')
+      .trigger('keydown', { key: 'Escape' });
+
+    expect(wrapper.find('[role="listbox"]').exists()).toBe(false);
+    wrapper.unmount();
+  });
+
+  it('closes the panel when clicking outside', async () => {
+    const wrapper = mountSelect({ locale: 'en' });
+    await openSelect(wrapper);
+    expect(wrapper.find('[role="listbox"]').exists()).toBe(true);
+    await new Promise(resolve => {
+      setTimeout(resolve, 0);
+    });
+
+    document.body.dispatchEvent(
+      new MouseEvent('click', { bubbles: true, detail: 1 })
+    );
+    await nextTick();
+
+    expect(wrapper.find('[role="listbox"]').exists()).toBe(false);
+    wrapper.unmount();
+  });
+
+  it('emits the language id when an option is selected', async () => {
+    const wrapper = mountSelect({ locale: 'zh_CN' });
+    await openSelect(wrapper);
+
+    await optionRows(wrapper)[4].trigger('click');
+
+    expect(wrapper.emitted('update:modelValue')).toEqual([['pt_BR']]);
+    expect(wrapper.find('[role="listbox"]').exists()).toBe(false);
+    wrapper.unmount();
+  });
+
+  it('falls back to the provided label when the language name is unknown', async () => {
+    const wrapper = mountSelect({
+      locale: 'zh_CN',
+      props: {
+        modelValue: 'zzz',
+        languages: [{ value: 'zzz', label: 'Fallback label' }],
+      },
+    });
+
+    expect(wrapper.find('button').text()).toBe('Fallback label');
+
+    await openSelect(wrapper);
+
+    expect(optionRows(wrapper)[0].text()).toBe('Fallback label');
+    expect(
+      optionRows(wrapper)[0].find('[data-language-subtitle]').exists()
+    ).toBe(false);
     wrapper.unmount();
   });
 });

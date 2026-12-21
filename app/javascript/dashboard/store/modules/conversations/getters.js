@@ -220,7 +220,11 @@ const getters = {
   getAutoTranslate: (_state, _getters, _rootState, rootGetters) => {
     const accountId = rootGetters.getCurrentAccountId;
     const account = rootGetters['accounts/getAccount'](accountId) || {};
-    const locale = rootGetters.getUISettings?.locale || account.locale || 'en';
+    const locale = (
+      rootGetters.getUISettings?.locale ||
+      account.locale ||
+      'en'
+    ).replace(/_/g, '-');
     const { conversation_language: language, auto_translate_disabled } =
       _getters.getSelectedChat.additional_attributes ?? {};
     const isFeatureEnabled = feature =>

@@ -42,6 +42,10 @@
     "VIEW_TRANSLATED_IN": "View translated ({language})",
     "TRANSLATION_FAILED": "Could not translate, sent as typed",
     "CONTACT_TRANSLATION_FAILED": "Could not translate",
+    "MESSAGE_TRANSLATION": {
+      "TRANSLATION_LABEL": "译文",
+      "ORIGINAL_LABEL": "原文"
+    },
     "EMPTY_STATE": {
       "CMD_BAR": "打开命令菜单",
       "KEYBOARD_SHORTCUTS": "查看键盘快捷键"

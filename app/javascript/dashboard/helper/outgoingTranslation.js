@@ -8,8 +8,13 @@ export const translationTargetLanguages = languages.map(({ id, name }) => ({
   label: name,
 }));
 
-export const translationTargetStorageKey = accountId =>
+const accountTranslationTargetStorageKey = accountId =>
   `${LOCAL_STORAGE_KEYS.TRANSLATION_TARGET_LANGUAGE}_${accountId}`;
+
+export const translationTargetStorageKey = (accountId, conversationId) => {
+  const accountKey = accountTranslationTargetStorageKey(accountId);
+  return conversationId ? `${accountKey}_${conversationId}` : accountKey;
+};
 
 export const findLanguageId = language => {
   if (!language) return '';
@@ -23,17 +28,23 @@ export const findLanguageId = language => {
   return languages.find(({ id }) => id === baseCode)?.id || '';
 };
 
-export const getStoredTranslationTarget = accountId => {
+export const getStoredTranslationTarget = (accountId, conversationId) => {
   if (!accountId) return '';
 
-  const stored = LocalStorage.get(translationTargetStorageKey(accountId));
+  const stored = LocalStorage.get(
+    translationTargetStorageKey(accountId, conversationId)
+  );
   return languages.some(({ id }) => id === stored) ? stored : '';
 };
 
-export const setStoredTranslationTarget = (accountId, languageId) => {
+export const setStoredTranslationTarget = (
+  accountId,
+  languageId,
+  conversationId
+) => {
   if (!accountId) return;
 
-  const key = translationTargetStorageKey(accountId);
+  const key = translationTargetStorageKey(accountId, conversationId);
   if (!languageId) {
     LocalStorage.remove(key);
     return;
@@ -41,8 +52,16 @@ export const setStoredTranslationTarget = (accountId, languageId) => {
   LocalStorage.set(key, languageId);
 };
 
-export const getInitialTranslationTarget = ({ accountId, language }) =>
-  getStoredTranslationTarget(accountId) || findLanguageId(language);
+export const getInitialTranslationTarget = ({
+  accountId,
+  language,
+  conversationId,
+}) =>
+  (conversationId
+    ? getStoredTranslationTarget(accountId, conversationId)
+    : '') ||
+  findLanguageId(language) ||
+  getStoredTranslationTarget(accountId);
 
 export const shouldTranslateOutgoing = ({
   autoTranslate,
