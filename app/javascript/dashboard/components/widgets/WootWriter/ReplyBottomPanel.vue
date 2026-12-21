@@ -384,7 +384,6 @@ export default {
       />
     </div>
     <div class="right-wrap">
-      <slot name="translate-target" />
       <NextButton
         :label="sendButtonText"
         type="submit"

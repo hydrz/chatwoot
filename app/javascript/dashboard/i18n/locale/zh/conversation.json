@@ -96,6 +96,14 @@
       "SNOOZED_UNTIL_TOMORROW": "推迟到明天",
       "SNOOZED_UNTIL_NEXT_WEEK": "推迟到下周",
       "SNOOZED_UNTIL_NEXT_REPLY": "推迟至下一个回复",
+      "AUTO_TRANSLATE": {
+        "LABEL": "自动翻译",
+        "TURN_OFF": "关闭自动翻译",
+        "TURN_ON": "开启自动翻译",
+        "TURNED_OFF": "已为此会话关闭自动翻译",
+        "TURNED_ON": "已为此会话开启自动翻译",
+        "UPDATE_FAILED": "自动翻译设置修改失败，请重试。"
+      },
       "SLA_STATUS": {
         "FRT": "第一响应时间 {status}",
         "NRT": "净响应时间 {status}",
@@ -243,6 +251,10 @@
         "REMOVE_PREVIEW": "Remove quoted email thread",
         "COLLAPSE": "Collapse preview",
         "EXPAND": "Expand preview"
+      },
+      "TRANSLATE_TARGET": {
+        "LABEL": "将回复翻译为",
+        "PLACEHOLDER": "选择语言"
       }
     },
     "VISIBLE_TO_AGENTS": "私人便签：仅对您和您的团队可见",
