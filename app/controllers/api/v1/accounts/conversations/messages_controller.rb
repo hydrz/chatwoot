@@ -1,4 +1,6 @@
 class Api::V1::Accounts::Conversations::MessagesController < Api::V1::Accounts::Conversations::BaseController
+  TRANSLATABLE_CONTENT_TYPES = %w[text incoming_email].freeze
+
   before_action :ensure_api_inbox, only: :update
 
   def index
@@ -68,7 +70,63 @@ class Api::V1::Accounts::Conversations::MessagesController < Api::V1::Accounts::
     render_could_not_create_error(e.details.presence || e.message)
   end
 
+  def auto_translate
+    return head :forbidden unless auto_translate_available?
+
+    target_language = auto_translate_target_language
+    return render_unsupported_language_error if target_language.blank?
+    return head :ok if same_language_as_conversation?(target_language)
+
+    translate_auto_messages(target_language)
+    head :ok
+  end
+
   private
+
+  def auto_translate_available?
+    Current.account.auto_translate == true &&
+      Current.account.translation_provider == 'google_translate' &&
+      google_translate_hook&.enabled?
+  end
+
+  def google_translate_hook
+    @google_translate_hook ||= Current.account.hooks.find_by(app_id: 'google_translate')
+  end
+
+  def auto_translate_target_language
+    locale = Current.user.ui_settings['locale'].presence || Current.account.locale || 'en'
+    Integrations::GoogleTranslate::LanguageNormalizer.normalize(locale)
+  end
+
+  def same_language_as_conversation?(target_language)
+    conversation_language = @conversation.additional_attributes['conversation_language'].to_s
+    conversation_language.split(/[-_]/).first == target_language.split(/[-_]/).first
+  end
+
+  def translate_auto_messages(target_language)
+    processor = Integrations::GoogleTranslate::ProcessorService.new(hook: google_translate_hook)
+    @conversation.messages.where(id: Array(params[:message_ids])).find_each do |message|
+      translate_message_record(message, target_language, processor)
+    end
+  end
+
+  def translate_message_record(message, target_language, processor)
+    return unless translatable_for_auto?(message, target_language)
+
+    translated_content = processor.translate_message(message, target_language)
+    return if translated_content.blank?
+
+    translations = message.translations.to_h.merge(target_language => translated_content)
+    message.update!(translations: translations, translation_provider: 'google_translate')
+  rescue StandardError => e
+    Rails.logger.error("Auto translate failed for message #{message.id}: #{e.class}: #{e.message}")
+  end
+
+  def translatable_for_auto?(message, target_language)
+    message.incoming? && message.content.present? &&
+      TRANSLATABLE_CONTENT_TYPES.include?(message.content_type) &&
+      message.translations.to_h[target_language].blank?
+  end
 
   def message_params
     return params if params[:translations].blank?

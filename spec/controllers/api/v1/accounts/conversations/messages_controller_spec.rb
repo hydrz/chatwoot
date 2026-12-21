@@ -153,6 +153,143 @@ RSpec.describe 'Conversation Messages API', type: :request do
     end
   end
 
+  describe 'auto translating messages with Google' do
+    let(:agent) { create(:user, account: account, role: :agent) }
+    let(:inbox) { create(:inbox, account: account) }
+    let(:conversation) { create(:conversation, account: account, inbox: inbox) }
+    let(:hook) { create(:integrations_hook, :google_translate, account: account) }
+    let(:client_class) { Google::Cloud::Translate::V3::TranslationService::Client }
+    let(:client) { instance_double(client_class, translate_text: translation) }
+    let(:translation) { Google::Cloud::Translate::V3::TranslateTextResponse.new(translations: [{ translated_text: 'Bonjour' }]) }
+    let(:incoming_message) do
+      create(:message, account: account, inbox: inbox, conversation: conversation, message_type: :incoming, content: 'Hello')
+    end
+    let(:path) do
+      "/api/v1/accounts/#{account.id}/conversations/#{conversation.display_id}/messages/auto_translate"
+    end
+
+    before do
+      account.update!(auto_translate: true, translation_provider: 'google_translate')
+      create(:inbox_member, inbox: inbox, user: agent)
+      allow(Integrations::GoogleTranslate::CredentialsValidator).to receive(:valid?).and_return(true)
+      allow(client_class).to receive(:new).and_return(client)
+    end
+
+    it 'returns forbidden when auto translate is disabled' do
+      hook
+      account.update!(auto_translate: false)
+
+      post path, params: { message_ids: [incoming_message.id] }, headers: agent.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:forbidden)
+      expect(client_class).not_to have_received(:new)
+    end
+
+    it 'returns forbidden when the translation provider is not Google Translate' do
+      hook
+      account.update!(translation_provider: 'captain')
+
+      post path, params: { message_ids: [incoming_message.id] }, headers: agent.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:forbidden)
+      expect(client_class).not_to have_received(:new)
+    end
+
+    it 'returns forbidden when the Google Translate hook is disabled' do
+      create(:integrations_hook, :google_translate, account: account, status: :disabled)
+
+      post path, params: { message_ids: [incoming_message.id] }, headers: agent.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:forbidden)
+      expect(client_class).not_to have_received(:new)
+    end
+
+    it 'translates untranslated messages into the normalized agent language' do
+      hook
+      agent.update!(ui_settings: { locale: 'zh_CN' })
+
+      post path, params: { message_ids: [incoming_message.id] }, headers: agent.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(client).to have_received(:translate_text).with(hash_including(target_language_code: 'zh-CN'))
+      expect(incoming_message.reload.translations).to eq('zh-CN' => 'Bonjour')
+      expect(incoming_message.translation_provider).to eq('google_translate')
+    end
+
+    it 'does not retranslate messages that already have the target language translation' do
+      hook
+      agent.update!(ui_settings: { locale: 'zh_CN' })
+      incoming_message.update!(translations: { 'zh-CN' => 'Bonjour' })
+
+      post path, params: { message_ids: [incoming_message.id] }, headers: agent.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(client_class).not_to have_received(:new)
+      expect(incoming_message.reload.translations).to eq('zh-CN' => 'Bonjour')
+    end
+
+    it 'skips translation when the conversation language has the same base language as the target' do
+      hook
+      agent.update!(ui_settings: { locale: 'zh_CN' })
+      conversation.update!(additional_attributes: { 'conversation_language' => 'zh-TW' })
+
+      post path, params: { message_ids: [incoming_message.id] }, headers: agent.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(client_class).not_to have_received(:new)
+      expect(incoming_message.reload.translations).to be_nil
+    end
+
+    it 'rejects an unsupported agent language' do
+      hook
+      agent.update!(ui_settings: { locale: 'xx_YY' })
+
+      post path, params: { message_ids: [incoming_message.id] }, headers: agent.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body['error']).to eq(I18n.t('errors.messages.translation.unsupported_language'))
+      expect(client_class).not_to have_received(:new)
+    end
+
+    it 'only translates incoming messages listed in message_ids' do
+      hook
+      listed = incoming_message
+      unlisted = create(:message, account: account, inbox: inbox, conversation: conversation,
+                                  message_type: :incoming, content: 'Unlisted')
+      outgoing = create(:message, account: account, inbox: inbox, conversation: conversation,
+                                  message_type: :outgoing, content: 'Reply')
+
+      post path, params: { message_ids: [listed.id, outgoing.id] }, headers: agent.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(client).to have_received(:translate_text).once
+      expect(listed.reload.translations).to eq('en' => 'Bonjour')
+      expect(unlisted.reload.translations).to be_nil
+      expect(outgoing.reload.translations).to be_nil
+    end
+
+    it 'continues translating remaining messages when one message fails' do
+      hook
+      failing = create(:message, account: account, inbox: inbox, conversation: conversation,
+                                 message_type: :incoming, content: 'Hello')
+      succeeding = create(:message, account: account, inbox: inbox, conversation: conversation,
+                                    message_type: :incoming, content: 'Hi')
+      calls = 0
+      allow(client).to receive(:translate_text) do
+        calls += 1
+        raise StandardError, 'provider failure' if calls == 1
+
+        translation
+      end
+
+      post path, params: { message_ids: [failing.id, succeeding.id] }, headers: agent.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(failing.reload.translations).to be_nil
+      expect(succeeding.reload.translations).to eq('en' => 'Bonjour')
+    end
+  end
+
   describe 'POST /api/v1/accounts/{account.id}/conversations/<id>/messages' do
     let!(:inbox) { create(:inbox, account: account) }
     let!(:conversation) { create(:conversation, inbox: inbox, account: account) }
