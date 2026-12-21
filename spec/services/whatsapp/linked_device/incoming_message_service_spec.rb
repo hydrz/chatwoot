@@ -145,7 +145,7 @@ RSpec.describe Whatsapp::LinkedDevice::IncomingMessageService do
         message: { conversation: 'Group message' }
       )
 
-      expect { perform_event(payload) }.not_to change { [Message.count, Conversation.count, ContactInbox.count] }
+      expect { perform_event(payload) }.not_to(change { [Message.count, Conversation.count, ContactInbox.count] })
     end
 
     it 'ignores messages sent by the linked device itself' do
@@ -154,7 +154,7 @@ RSpec.describe Whatsapp::LinkedDevice::IncomingMessageService do
         message: { conversation: 'Sent from phone' }
       )
 
-      expect { perform_event(payload) }.not_to change { [Message.count, Conversation.count, ContactInbox.count] }
+      expect { perform_event(payload) }.not_to(change { [Message.count, Conversation.count, ContactInbox.count] })
     end
 
     it 'skips duplicate deliveries with the same key.id' do
@@ -164,7 +164,7 @@ RSpec.describe Whatsapp::LinkedDevice::IncomingMessageService do
       )
       perform_event(payload)
 
-      expect { perform_event(payload) }.not_to change { [Message.count, Conversation.count] }
+      expect { perform_event(payload) }.not_to(change { [Message.count, Conversation.count] })
       expect(channel.inbox.messages.where(source_id: 'BAE5-dup-1').count).to eq(1)
     end
 
@@ -241,14 +241,9 @@ RSpec.describe Whatsapp::LinkedDevice::IncomingMessageService do
     it 'writes open state and best-effort backfills the phone number and profile name' do
       client = instance_double(Whatsapp::Gateway::Client)
       allow(Whatsapp::Gateway::Client).to receive(:new).and_return(client)
-      allow(client).to receive(:fetch_instances).and_return([
-                                                             {
-                                                               'name' => instance_name,
-                                                               'connectionStatus' => 'open',
-                                                               'ownerJid' => sender_remote_jid,
-                                                               'profileName' => 'Support Team'
-                                                             }
-                                                           ])
+      instances = [{ 'name' => instance_name, 'connectionStatus' => 'open', 'ownerJid' => sender_remote_jid,
+                     'profileName' => 'Support Team' }]
+      allow(client).to receive(:fetch_instances).and_return(instances)
 
       perform_event({
         event: 'connection.update',

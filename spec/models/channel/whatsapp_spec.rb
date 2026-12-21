@@ -586,7 +586,7 @@ RSpec.describe Channel::Whatsapp do
 
   describe 'linked_device provider' do
     it 'allows a blank phone number for linked_device channels' do
-      channel = build(:channel_whatsapp, provider: 'linked_device', phone_number: nil,
+      channel = build(:channel_whatsapp, account: create(:account), provider: 'linked_device', phone_number: nil,
                                          provider_config: { 'webhook_secret' => 'secret' })
 
       expect(channel).to be_valid
@@ -601,7 +601,7 @@ RSpec.describe Channel::Whatsapp do
     end
 
     it 'can be created without calling the Cloud provider validation or template sync' do
-      channel = build(:channel_whatsapp, provider: 'linked_device', phone_number: nil,
+      channel = build(:channel_whatsapp, account: create(:account), provider: 'linked_device', phone_number: nil,
                                          provider_config: { 'webhook_secret' => 'secret' })
       expect(channel).not_to receive(:validate_provider_config)
 

@@ -85,7 +85,7 @@ RSpec.describe Whatsapp::LinkedDevice::ChannelCreationService do
       with_modified_env(WHATSAPP_GATEWAY_URL: nil, WHATSAPP_GATEWAY_API_KEY: nil) do
         expect do
           expect { service.perform }.to raise_error(Whatsapp::Gateway::ClientError, 'not configured')
-        end.not_to change { [Inbox.count, Channel::Whatsapp.count] }
+        end.not_to(change { [Inbox.count, Channel::Whatsapp.count] })
       end
     end
 
@@ -93,7 +93,7 @@ RSpec.describe Whatsapp::LinkedDevice::ChannelCreationService do
       with_modified_env(WHATSAPP_GATEWAY_WEBHOOK_BASE_URL: nil, FRONTEND_URL: nil) do
         expect do
           expect { service.perform }.to raise_error(ArgumentError, /WHATSAPP_GATEWAY_WEBHOOK_BASE_URL/)
-        end.not_to change { [Inbox.count, Channel::Whatsapp.count] }
+        end.not_to(change { [Inbox.count, Channel::Whatsapp.count] })
       end
     end
 
@@ -102,7 +102,7 @@ RSpec.describe Whatsapp::LinkedDevice::ChannelCreationService do
 
       expect do
         expect { service.perform }.to raise_error(Whatsapp::Gateway::ClientError)
-      end.not_to change { [Inbox.count, Channel::Whatsapp.count] }
+      end.not_to(change { [Inbox.count, Channel::Whatsapp.count] })
     end
 
     it 'destroys the inbox and channel when set_webhook fails' do
@@ -110,7 +110,7 @@ RSpec.describe Whatsapp::LinkedDevice::ChannelCreationService do
 
       expect do
         expect { service.perform }.to raise_error(Whatsapp::Gateway::ClientError)
-      end.not_to change { [Inbox.count, Channel::Whatsapp.count] }
+      end.not_to(change { [Inbox.count, Channel::Whatsapp.count] })
     end
   end
 end

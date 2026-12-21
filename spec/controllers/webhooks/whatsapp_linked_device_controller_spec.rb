@@ -2,7 +2,7 @@ require 'rails_helper'
 
 RSpec.describe 'Webhooks::WhatsappLinkedDeviceController', type: :request do
   let(:webhook_secret) { 'linked-device-secret' }
-  let(:channel) do
+  let!(:channel) do
     create(
       :channel_whatsapp,
       provider: 'linked_device',

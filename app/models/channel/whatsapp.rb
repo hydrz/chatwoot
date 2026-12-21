@@ -150,7 +150,7 @@ class Channel::Whatsapp < ApplicationRecord
   delegate :media_url, to: :provider_service
   delegate :api_headers, to: :provider_service
 
-  def self.find_by_linked_device_webhook_secret(secret)
+  def self.find_linked_device_channel(secret)
     return if secret.blank?
 
     provider_config = arel_table[:provider_config]

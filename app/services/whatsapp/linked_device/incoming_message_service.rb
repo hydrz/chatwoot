@@ -2,18 +2,18 @@ require 'base64'
 require 'stringio'
 
 class Whatsapp::LinkedDevice::IncomingMessageService < Whatsapp::IncomingMessageBaseService
-  EVENT_MESSAGES_UPSERT = 'messages.upsert'
-  EVENT_MESSAGES_UPDATE = 'messages.update'
-  EVENT_CONNECTION_UPDATE = 'connection.update'
+  EVENT_MESSAGES_UPSERT = 'messages.upsert'.freeze
+  EVENT_MESSAGES_UPDATE = 'messages.update'.freeze
+  EVENT_CONNECTION_UPDATE = 'connection.update'.freeze
 
   def perform
     case event_name
     when EVENT_MESSAGES_UPSERT
       super
     when EVENT_MESSAGES_UPDATE
-      MessagesUpdateHandler.new(inbox: inbox, payload: payload).perform
+      Whatsapp::LinkedDevice::MessagesUpdateHandler.new(inbox: inbox, payload: payload).perform
     when EVENT_CONNECTION_UPDATE
-      ConnectionUpdateHandler.new(inbox: inbox, data: event_data_hash).perform
+      Whatsapp::LinkedDevice::ConnectionUpdateHandler.new(inbox: inbox, data: event_data_hash).perform
     else
       log_ignored("unsupported event #{event_name}")
     end
@@ -44,7 +44,7 @@ class Whatsapp::LinkedDevice::IncomingMessageService < Whatsapp::IncomingMessage
   end
 
   def upsert_payload
-    @upsert_payload ||= MessageNormalizer.new(data: event_data).normalize || {}
+    @upsert_payload ||= Whatsapp::LinkedDevice::MessageNormalizer.new(data: event_data).normalize || {}
   end
 
   def set_contact

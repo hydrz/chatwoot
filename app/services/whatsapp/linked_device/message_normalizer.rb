@@ -1,6 +1,6 @@
 class Whatsapp::LinkedDevice::MessageNormalizer
-  GROUP_JID_SUFFIX = '@g.us'
-  LID_SUFFIX = '@lid'
+  GROUP_JID_SUFFIX = '@g.us'.freeze
+  LID_SUFFIX = '@lid'.freeze
 
   MEDIA_MESSAGE_TYPES = {
     'imageMessage' => 'image',
