@@ -99,4 +99,32 @@ RSpec.describe Whatsapp::Gateway::Client do
       ).to have_been_made.once
     end
   end
+
+  describe '#set_webhook' do
+    it 'defaults webhookBase64 to false' do
+      stub_request(:post, "#{base_url}/webhook/set/inst-1")
+        .to_return(status: 200, body: {}.to_json, headers: json_headers)
+
+      client.set_webhook('inst-1', 'http://rails.test/webhook', %w[MESSAGES_UPSERT])
+
+      expect(
+        a_request(:post, "#{base_url}/webhook/set/inst-1").with do |request|
+          JSON.parse(request.body).dig('webhook', 'webhookBase64') == false
+        end
+      ).to have_been_made.once
+    end
+
+    it 'sets webhookBase64 when base64 is true' do
+      stub_request(:post, "#{base_url}/webhook/set/inst-1")
+        .to_return(status: 200, body: {}.to_json, headers: json_headers)
+
+      client.set_webhook('inst-1', 'http://rails.test/webhook', %w[MESSAGES_UPSERT], base64: true)
+
+      expect(
+        a_request(:post, "#{base_url}/webhook/set/inst-1").with do |request|
+          JSON.parse(request.body).dig('webhook', 'webhookBase64') == true
+        end
+      ).to have_been_made.once
+    end
+  end
 end

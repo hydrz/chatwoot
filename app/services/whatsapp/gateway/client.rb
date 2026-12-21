@@ -38,13 +38,13 @@ class Whatsapp::Gateway::Client
     request(:get, "/instance/connectionState/#{encoded_name(name)}")
   end
 
-  def set_webhook(name, url, events)
+  def set_webhook(name, url, events, base64: false)
     payload = {
       webhook: {
         enabled: true,
         url: url,
         webhookByEvents: false,
-        webhookBase64: false,
+        webhookBase64: base64,
         events: events
       }
     }
