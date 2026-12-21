@@ -659,6 +659,16 @@ describe('ReplyBox', () => {
 
       expect(wrapper.vm.showTranslateTargetLanguage).toBe(true);
       expect(wrapper.vm.translationTargetLanguage).toBe('fr');
+      expect(
+        wrapper.findComponent({ name: 'ReplyTopPanel' }).vm.$slots[
+          'translate-target'
+        ]
+      ).toBeTruthy();
+      expect(
+        wrapper.findComponent({ name: 'ReplyBottomPanel' }).vm.$slots[
+          'translate-target'
+        ]
+      ).toBeUndefined();
       wrapper.unmount();
     });
 

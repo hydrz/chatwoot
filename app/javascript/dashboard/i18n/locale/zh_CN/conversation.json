@@ -193,11 +193,12 @@
       "WHATSAPP_CALL_PERMISSION_REQUESTED": "已向联系人发送通话权限请求，请等待对方接受后重试。",
       "WHATSAPP_CALL_PERMISSION_PENDING": "通话权限请求最近已发送，请等待联系人接受后重试。",
       "AUTO_TRANSLATE": {
-        "TURN_OFF": "Turn off auto-translate",
-        "TURN_ON": "Turn on auto-translate",
-        "TURNED_OFF": "Auto-translate is off for this conversation",
-        "TURNED_ON": "Auto-translate is on for this conversation",
-        "UPDATE_FAILED": "Could not change auto-translate for this conversation. Please try again."
+        "LABEL": "自动翻译",
+        "TURN_OFF": "关闭自动翻译",
+        "TURN_ON": "开启自动翻译",
+        "TURNED_OFF": "已为此会话关闭自动翻译",
+        "TURNED_ON": "已为此会话开启自动翻译",
+        "UPDATE_FAILED": "自动翻译设置修改失败，请重试。"
       },
       "SLA_STATUS": {
         "FRT": "第一响应时间 {status}",
@@ -380,6 +381,10 @@
         "SHOW_TOOLTIP": "Show trimmed content",
         "HIDE_TOOLTIP": "Hide trimmed content",
         "REMOVE": "Remove quoted text"
+      },
+      "TRANSLATE_TARGET": {
+        "LABEL": "将回复翻译为",
+        "PLACEHOLDER": "选择语言"
       }
     },
     "VISIBLE_TO_AGENTS": "私人便签：仅对您和您的团队可见",

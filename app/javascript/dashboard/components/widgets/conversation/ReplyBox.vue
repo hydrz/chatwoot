@@ -1548,7 +1548,16 @@ export default {
       @toggle-editor-size="toggleEditorSize"
       @toggle-copilot="copilot.toggleEditor"
       @execute-copilot-action="executeCopilotAction"
-    />
+    >
+      <template #translate-target>
+        <TranslateTargetLanguageSelect
+          v-if="showTranslateTargetLanguage"
+          :model-value="translationTargetLanguage"
+          :languages="translationTargetLanguageOptions"
+          @update:model-value="onTranslateTargetLanguageChange"
+        />
+      </template>
+    </ReplyTopPanel>
     <ArticleSearchPopover
       v-if="showArticleSearchPopover && connectedPortalSlug"
       :selected-portal-slug="connectedPortalSlug"
@@ -1758,16 +1767,7 @@ export default {
         @select-content-template="openContentTemplateModal"
         @toggle-insert-article="toggleInsertArticle"
         @request-contact-info-template="openContactInfoTemplateModal"
-      >
-        <template #translate-target>
-          <TranslateTargetLanguageSelect
-            v-if="showTranslateTargetLanguage"
-            :model-value="translationTargetLanguage"
-            :languages="translationTargetLanguageOptions"
-            @update:model-value="onTranslateTargetLanguageChange"
-          />
-        </template>
-      </ReplyBottomPanel>
+      />
     </Transition>
 
     <WhatsappTemplates
