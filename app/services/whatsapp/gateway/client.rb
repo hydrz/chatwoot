@@ -57,13 +57,13 @@ class Whatsapp::Gateway::Client
     request(:post, "/message/sendText/#{encoded_name(name)}", body: payload)
   end
 
-  def send_media(name, jid, mediatype:, media:, caption: nil, file_name: nil)
+  def send_media(name, jid, media_attributes)
     payload = {
       number: jid,
-      mediatype: mediatype,
-      media: media,
-      caption: caption,
-      fileName: file_name
+      mediatype: media_attributes[:mediatype],
+      media: media_attributes[:media],
+      caption: media_attributes[:caption],
+      fileName: media_attributes[:file_name]
     }.compact
     request(:post, "/message/sendMedia/#{encoded_name(name)}", body: payload)
   end

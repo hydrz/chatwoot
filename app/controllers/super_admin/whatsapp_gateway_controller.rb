@@ -1,5 +1,5 @@
 class SuperAdmin::WhatsappGatewayController < SuperAdmin::ApplicationController
-  def index
+  def show
     @configured = Whatsapp::Gateway::Client.configured?
     return unless @configured
 
