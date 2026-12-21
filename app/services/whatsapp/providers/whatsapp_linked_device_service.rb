@@ -94,6 +94,7 @@ class Whatsapp::Providers::WhatsappLinkedDeviceService < Whatsapp::Providers::Ba
   def media_attributes(attachment, caption)
     attributes = {
       mediatype: MEDIATYPES.fetch(attachment.file_type.to_s, 'document'),
+      mimetype: attachment.file.content_type,
       media: Base64.strict_encode64(attachment_bytes(attachment)),
       file_name: attachment.file.filename.to_s
     }

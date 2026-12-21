@@ -100,6 +100,31 @@ RSpec.describe Whatsapp::Gateway::Client do
     end
   end
 
+  describe '#send_media' do
+    it 'sends media attributes including mimetype' do
+      stub_request(:post, "#{base_url}/message/sendMedia/inst-1")
+        .to_return(
+          status: 201,
+          body: { key: { id: 'media-id' } }.to_json,
+          headers: json_headers
+        )
+
+      client.send_media('inst-1', '441234567890@s.whatsapp.net', {
+                          mediatype: 'image',
+                          mimetype: 'image/png',
+                          media: 'aGVsbG8=',
+                          caption: 'Look at this',
+                          file_name: 'photo.png'
+                        })
+
+      expect(
+        a_request(:post, "#{base_url}/message/sendMedia/inst-1")
+          .with(body: { number: '441234567890@s.whatsapp.net', mediatype: 'image', mimetype: 'image/png',
+                        media: 'aGVsbG8=', caption: 'Look at this', fileName: 'photo.png' }.to_json)
+      ).to have_been_made.once
+    end
+  end
+
   describe '#set_webhook' do
     it 'defaults webhook base64 to false and sends the Evolution webhook keys' do
       stub_request(:post, "#{base_url}/webhook/set/inst-1")

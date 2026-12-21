@@ -66,6 +66,7 @@ class Whatsapp::Gateway::Client
     payload = {
       number: jid,
       mediatype: media_attributes[:mediatype],
+      mimetype: media_attributes[:mimetype],
       media: media_attributes[:media],
       caption: media_attributes[:caption],
       fileName: media_attributes[:file_name]
