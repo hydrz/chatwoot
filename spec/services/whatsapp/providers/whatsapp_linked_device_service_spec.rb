@@ -87,7 +87,7 @@ RSpec.describe Whatsapp::Providers::WhatsappLinkedDeviceService do
 
       expect(service.send_message('+8615059155869', message)).to be_nil
       expect(message.reload).to have_attributes(status: 'failed',
-                                               external_error: 'WhatsApp linked device is not connected')
+                                                external_error: 'WhatsApp linked device is not connected')
     end
 
     it 'marks the message failed when the gateway instance is not configured' do
@@ -95,7 +95,7 @@ RSpec.describe Whatsapp::Providers::WhatsappLinkedDeviceService do
 
       expect(service.send_message('+8615059155869', message)).to be_nil
       expect(message.reload).to have_attributes(status: 'failed',
-                                               external_error: 'WhatsApp gateway instance is not configured')
+                                                external_error: 'WhatsApp gateway instance is not configured')
     end
 
     it 'marks the message failed and returns nil when the gateway request fails' do
