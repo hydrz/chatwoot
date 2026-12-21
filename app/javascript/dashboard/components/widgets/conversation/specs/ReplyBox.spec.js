@@ -46,6 +46,9 @@ const buildStore = ({
   uiSettings = {},
   signature = '',
   lastEmail = null,
+  autoTranslate = {},
+  translateDraft = vi.fn(() => Promise.resolve({ translated_content: '' })),
+  createPendingMessageAndSend = vi.fn(() => Promise.resolve()),
 }) =>
   createStore({
     state: {
@@ -68,9 +71,20 @@ const buildStore = ({
       'draftMessages/setReplyEditorMode': ({ commit }, { mode }) =>
         commit('setReplyEditorMode', mode),
       'draftMessages/set': ({ commit }, payload) => commit('setDraft', payload),
+      'draftMessages/delete': () => Promise.resolve(),
+      translateDraft,
+      createPendingMessageAndSend,
     },
     getters: {
       getSelectedChat: s => s.chat,
+      getAutoTranslate: () => ({
+        enabled: false,
+        disabledInConversation: false,
+        language: '',
+        agentLanguage: 'English',
+        locale: 'en',
+        ...autoTranslate,
+      }),
       getCurrentUser: () => ({ id: 7, name: 'Agent', accounts: [] }),
       getCurrentAccountId: () => 1,
       getMessageSignature: () => signature,
@@ -104,6 +118,9 @@ const mountWith = ({
   uiSettings,
   signature,
   lastEmail,
+  autoTranslate,
+  translateDraft,
+  createPendingMessageAndSend,
 }) => {
   const store = buildStore({
     inbox,
@@ -115,6 +132,9 @@ const mountWith = ({
     uiSettings,
     signature,
     lastEmail,
+    autoTranslate,
+    translateDraft,
+    createPendingMessageAndSend,
   });
   const wrapper = shallowMount(ReplyBox, {
     global: {
@@ -612,6 +632,134 @@ describe('ReplyBox', () => {
       const payload = wrapper.vm.getMessagePayload('Internal note');
 
       expect(payload.contentAttributes).toBeUndefined();
+      wrapper.unmount();
+    });
+  });
+
+  describe('outgoing translation', () => {
+    const AUTO_TRANSLATE = {
+      enabled: true,
+      disabledInConversation: false,
+      language: 'French',
+      agentLanguage: 'English',
+      locale: 'en',
+    };
+
+    const mountTranslatable = options =>
+      mountWith({
+        inbox: { channel_type: 'Channel::WebWidget' },
+        chat: REPLIABLE,
+        autoTranslate: AUTO_TRANSLATE,
+        ...options,
+      });
+
+    it('defaults the target language to the conversation language and shows the selector', async () => {
+      const { wrapper } = mountTranslatable();
+      await flushPromises();
+
+      expect(wrapper.vm.showTranslateTargetLanguage).toBe(true);
+      expect(wrapper.vm.translationTargetLanguage).toBe('fr');
+      wrapper.unmount();
+    });
+
+    it('hides the selector when auto-translate is disabled for the account', async () => {
+      const { wrapper } = mountTranslatable({
+        autoTranslate: { enabled: false },
+      });
+      await flushPromises();
+
+      expect(wrapper.vm.showTranslateTargetLanguage).toBe(false);
+      wrapper.unmount();
+    });
+
+    it('translates the draft, sends the translation and keeps the original under the agent language', async () => {
+      const translateDraft = vi
+        .fn()
+        .mockResolvedValue({ translated_content: 'Bonjour' });
+      const createPendingMessageAndSend = vi.fn().mockResolvedValue();
+      const { wrapper } = mountTranslatable({
+        translateDraft,
+        createPendingMessageAndSend,
+      });
+      await flushPromises();
+      wrapper.vm.message = 'Hello';
+
+      await wrapper.vm.confirmOnSendReply();
+
+      expect(translateDraft).toHaveBeenCalledWith(expect.anything(), {
+        conversationId: 1,
+        content: 'Hello',
+        targetLanguage: 'fr',
+      });
+      expect(createPendingMessageAndSend).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({
+          message: 'Bonjour',
+          translations: { English: 'Hello' },
+        })
+      );
+      expect(wrapper.vm.message).toBe('');
+      wrapper.unmount();
+    });
+
+    it('aborts sending and keeps the draft when translation fails', async () => {
+      const createPendingMessageAndSend = vi.fn();
+      const { wrapper } = mountTranslatable({
+        translateDraft: vi.fn().mockRejectedValue(new Error('Failed')),
+        createPendingMessageAndSend,
+      });
+      await flushPromises();
+      wrapper.vm.message = 'Hello';
+
+      await wrapper.vm.confirmOnSendReply();
+
+      expect(createPendingMessageAndSend).not.toHaveBeenCalled();
+      expect(wrapper.vm.message).toBe('Hello');
+      wrapper.unmount();
+    });
+
+    it('sends untranslated when the conversation is switched off', async () => {
+      const translateDraft = vi.fn();
+      const createPendingMessageAndSend = vi.fn().mockResolvedValue();
+      const { wrapper } = mountTranslatable({
+        autoTranslate: { ...AUTO_TRANSLATE, disabledInConversation: true },
+        translateDraft,
+        createPendingMessageAndSend,
+      });
+      await flushPromises();
+      wrapper.vm.message = 'Hello';
+
+      await wrapper.vm.confirmOnSendReply();
+
+      expect(translateDraft).not.toHaveBeenCalled();
+      expect(createPendingMessageAndSend).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ message: 'Hello' })
+      );
+      wrapper.unmount();
+    });
+
+    it('sends untranslated private notes', async () => {
+      const translateDraft = vi.fn();
+      const createPendingMessageAndSend = vi.fn().mockResolvedValue();
+      const { wrapper } = mountTranslatable({
+        translateDraft,
+        createPendingMessageAndSend,
+      });
+      await flushPromises();
+      wrapper
+        .findComponent({ name: 'ReplyTopPanel' })
+        .vm.$emit('setReplyMode', REPLY_EDITOR_MODES.NOTE);
+      await nextTick();
+      wrapper.vm.message = 'Internal note';
+
+      await wrapper.vm.confirmOnSendReply();
+
+      expect(translateDraft).not.toHaveBeenCalled();
+      expect(createPendingMessageAndSend).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ message: 'Internal note' })
+      );
       wrapper.unmount();
     });
   });

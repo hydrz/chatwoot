@@ -7,7 +7,7 @@ class Api::V1::Accounts::Conversations::MessagesController < Api::V1::Accounts::
 
   def create
     user = Current.user || @resource
-    mb = Messages::MessageBuilder.new(user, @conversation, params)
+    mb = Messages::MessageBuilder.new(user, @conversation, message_params)
     @message = mb.perform
   rescue StandardError => e
     render_could_not_create_error(e.message)
@@ -55,10 +55,42 @@ class Api::V1::Accounts::Conversations::MessagesController < Api::V1::Accounts::
     render_could_not_create_error(e.details.presence || e.message)
   end
 
+  def translate_draft
+    content = params[:content].to_s
+    target_language = permitted_params[:target_language].to_s
+    return render_could_not_create_error(I18n.t('errors.messages.translation.content_blank')) if content.blank?
+    return render_could_not_create_error(I18n.t('errors.messages.translation.target_language_blank')) if target_language.blank?
+
+    @message = build_draft_message(content)
+    translated_content = translate_message
+    return render_could_not_create_error(I18n.t('errors.messages.translation.failed')) if translated_content.blank?
+
+    render json: { translated_content: translated_content, source_language: nil }
+  rescue Integrations::GoogleTranslate::Client::InvalidCredentials => e
+    render_could_not_create_error(e.message)
+  rescue Google::Cloud::Error => e
+    render_could_not_create_error(e.details.presence || e.message)
+  end
+
   private
+
+  def message_params
+    return params if params[:translations].blank?
+
+    params.merge(translation_provider: translation_provider)
+  end
 
   def translation_provider
     'google_translate'
+  end
+
+  def build_draft_message(content)
+    @conversation.messages.build(
+      account_id: @conversation.account_id,
+      inbox_id: @conversation.inbox_id,
+      content: content,
+      content_attributes: {}
+    )
   end
 
   def translate_message
@@ -90,7 +122,7 @@ class Api::V1::Accounts::Conversations::MessagesController < Api::V1::Accounts::
   end
 
   def permitted_params
-    params.permit(:id, :target_language, :status, :external_error)
+    params.permit(:id, :content, :target_language, :status, :external_error)
   end
 
   def already_translated_content_available?

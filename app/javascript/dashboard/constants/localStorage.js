@@ -6,6 +6,7 @@ export const LOCAL_STORAGE_KEYS = {
   COLOR_SCHEME: 'color_scheme',
   MESSAGE_REPLY_TO: 'messageReplyTo',
   RECENT_SEARCHES: 'recentSearches',
+  TRANSLATION_TARGET_LANGUAGE: 'translationTargetLanguage',
   MENTION_COUNTS: 'mentionCounts',
   SIDEBAR_MINIMIZED_SECTIONS: 'sidebarMinimizedSections',
   CAPTAIN_ASSISTANT_TOOLS_BANNER_DISMISSED:

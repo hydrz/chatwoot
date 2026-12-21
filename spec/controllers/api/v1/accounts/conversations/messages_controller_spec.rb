@@ -40,6 +40,57 @@ RSpec.describe 'Conversation Messages API', type: :request do
     end
   end
 
+  describe 'translating a draft message with Google' do
+    let(:agent) { create(:user, account: account, role: :agent) }
+    let(:inbox) { create(:inbox, account: account) }
+    let(:conversation) { create(:conversation, account: account, inbox: inbox) }
+    let(:hook) { create(:integrations_hook, :google_translate, account: account) }
+    let(:client_class) { Google::Cloud::Translate::V3::TranslationService::Client }
+    let(:client) { instance_double(client_class, translate_text: translation) }
+    let(:translation) { Google::Cloud::Translate::V3::TranslateTextResponse.new(translations: [{ translated_text: 'Bonjour' }]) }
+    let(:path) { "/api/v1/accounts/#{account.id}/conversations/#{conversation.display_id}/messages/translate_draft" }
+
+    before do
+      create(:inbox_member, inbox: inbox, user: agent)
+      account.update!(translation_provider: 'google_translate')
+      allow(Integrations::GoogleTranslate::CredentialsValidator).to receive(:valid?).and_return(true)
+      allow(client_class).to receive(:new).and_return(client)
+    end
+
+    it 'returns the translated draft without creating a message' do
+      hook
+
+      post path, params: { content: 'Hello', target_language: 'fr' }, headers: agent.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body).to include('translated_content' => 'Bonjour', 'source_language' => nil)
+      expect(conversation.messages.count).to eq(0)
+    end
+
+    it 'rejects blank content' do
+      post path, params: { content: '  ', target_language: 'fr' }, headers: agent.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body['error']).to eq(I18n.t('errors.messages.translation.content_blank'))
+      expect(client_class).not_to have_received(:new)
+    end
+
+    it 'rejects an agent without access to the conversation' do
+      outsider = create(:user, account: account, role: :agent)
+
+      post path, params: { content: 'Hello', target_language: 'fr' }, headers: outsider.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:unauthorized)
+      expect(client_class).not_to have_received(:new)
+    end
+
+    it 'requires authentication' do
+      post path, params: { content: 'Hello', target_language: 'fr' }, as: :json
+
+      expect(response).to have_http_status(:unauthorized)
+    end
+  end
+
   describe 'POST /api/v1/accounts/{account.id}/conversations/<id>/messages' do
     let!(:inbox) { create(:inbox, account: account) }
     let!(:conversation) { create(:conversation, inbox: inbox, account: account) }
@@ -71,6 +122,32 @@ RSpec.describe 'Conversation Messages API', type: :request do
         expect(response).to conform_schema(200)
         expect(conversation.messages.count).to eq(1)
         expect(conversation.messages.first.content).to eq(params[:content])
+      end
+
+      it 'stores provided translations and the account translation provider' do
+        account.update!(translation_provider: 'google_translate')
+
+        post api_v1_account_conversation_messages_url(account_id: account.id, conversation_id: conversation.display_id),
+             params: { content: 'Bonjour', private: true, translations: { en: 'Hello' } },
+             headers: agent.create_new_auth_token,
+             as: :json
+
+        expect(response).to have_http_status(:success)
+        message = conversation.messages.last
+        expect(message.translations).to eq('en' => 'Hello')
+        expect(message.translation_provider).to eq('google_translate')
+      end
+
+      it 'leaves translations unset when the parameter is absent' do
+        post api_v1_account_conversation_messages_url(account_id: account.id, conversation_id: conversation.display_id),
+             params: { content: 'test-message', private: true },
+             headers: agent.create_new_auth_token,
+             as: :json
+
+        expect(response).to have_http_status(:success)
+        message = conversation.messages.last
+        expect(message.translations).to be_nil
+        expect(message.translation_provider).to be_nil
       end
 
       it 'does not create the message' do

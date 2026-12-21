@@ -59,6 +59,24 @@ describe('#ConversationAPI', () => {
     });
   });
 
+  describe('#translateDraft', () => {
+    it('posts the draft content and target language', () => {
+      const originalAxios = window.axios;
+      window.axios = { post: vi.fn(() => Promise.resolve()) };
+
+      messageAPI.translateDraft(12, {
+        content: 'Hello',
+        targetLanguage: 'fr',
+      });
+
+      expect(window.axios.post).toHaveBeenCalledWith(
+        '/api/v1/conversations/12/messages/translate_draft',
+        { content: 'Hello', target_language: 'fr' }
+      );
+      window.axios = originalAxios;
+    });
+  });
+
   describe('#buildCreatePayload', () => {
     it('builds form payload if file is available', () => {
       const formPayload = buildCreatePayload({

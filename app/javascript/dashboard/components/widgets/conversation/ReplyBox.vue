@@ -23,6 +23,7 @@ import CopilotEditorSection from './CopilotEditorSection.vue';
 import MessageSignatureMissingAlert from './MessageSignatureMissingAlert.vue';
 import ReplyBoxBanner from './ReplyBoxBanner.vue';
 import QuotedEmailPreview from './QuotedEmailPreview.vue';
+import TranslateTargetLanguageSelect from './TranslateTargetLanguageSelect.vue';
 import { REPLY_EDITOR_MODES } from 'dashboard/components/widgets/WootWriter/constants';
 import WootMessageEditor from 'dashboard/components/widgets/WootWriter/Editor.vue';
 import AudioRecorder from 'dashboard/components/widgets/WootWriter/AudioRecorder.vue';
@@ -67,6 +68,12 @@ import { CONTENT_TYPES } from 'dashboard/components-next/message/constants';
 import { LOCAL_STORAGE_KEYS } from 'dashboard/constants/localStorage';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import { LocalStorage } from 'shared/helpers/localStorage';
+import {
+  getInitialTranslationTarget,
+  setStoredTranslationTarget,
+  shouldTranslateOutgoing,
+  translationTargetLanguages,
+} from 'dashboard/helper/outgoingTranslation';
 import { emitter } from 'shared/helpers/mitt';
 const EmojiIconPicker = defineAsyncComponent(
   () =>
@@ -93,6 +100,7 @@ export default {
     CopilotEditorSection,
     CopilotReplyBottomPanel,
     ConversationResolveAttributesModal,
+    TranslateTargetLanguageSelect,
   },
   mixins: [inboxMixin, fileUploadMixin],
   provide() {
@@ -215,6 +223,7 @@ export default {
       hasRecordedAudio: false,
       copilotAcceptedMessages: {},
       isQuoteRemoved: false,
+      translationTargetLanguage: '',
     };
   },
   computed: {
@@ -227,7 +236,14 @@ export default {
       isMetaMessageSendingDisabled: 'globalConfig/isMetaMessageSendingDisabled',
       accountId: 'getCurrentAccountId',
       isFeatureEnabledonAccount: 'accounts/isFeatureEnabledonAccount',
+      autoTranslate: 'getAutoTranslate',
     }),
+    showTranslateTargetLanguage() {
+      return !!this.autoTranslate?.enabled;
+    },
+    translationTargetLanguageOptions() {
+      return translationTargetLanguages;
+    },
     isMacrosEnabled() {
       return this.isFeatureEnabledonAccount(
         this.accountId,
@@ -574,6 +590,15 @@ export default {
     },
   },
   watch: {
+    autoTranslate: {
+      immediate: true,
+      handler() {
+        this.syncTranslationTargetLanguage();
+      },
+    },
+    accountId() {
+      this.syncTranslationTargetLanguage();
+    },
     currentChat(conversation, oldConversation) {
       if (oldConversation && oldConversation.id !== conversation.id) {
         // Only update email fields when switching to a completely different conversation (by ID)
@@ -915,12 +940,50 @@ export default {
     hideContentTemplatesModal() {
       this.showContentTemplatesModal = false;
     },
-    confirmOnSendReply() {
+    syncTranslationTargetLanguage() {
+      this.translationTargetLanguage = getInitialTranslationTarget({
+        accountId: this.accountId,
+        language: this.autoTranslate?.language,
+      });
+    },
+    onTranslateTargetLanguageChange(language) {
+      this.translationTargetLanguage = language;
+      setStoredTranslationTarget(this.accountId, language);
+    },
+    async confirmOnSendReply() {
       if (this.isReplyButtonDisabled) {
         return;
       }
       if (!this.showMentions) {
         const copilotAcceptedMessage = this.getCopilotAcceptedMessage();
+        let outgoingMessage = this.message;
+        let translations;
+        if (
+          shouldTranslateOutgoing({
+            autoTranslate: this.autoTranslate,
+            targetLanguage: this.translationTargetLanguage,
+            isPrivate: this.isPrivate,
+            content: this.message,
+          })
+        ) {
+          try {
+            const response = await this.$store.dispatch('translateDraft', {
+              conversationId: this.currentChat.id,
+              content: this.message,
+              targetLanguage: this.translationTargetLanguage,
+            });
+            if (!response?.translated_content) {
+              throw new Error('Empty translation');
+            }
+            outgoingMessage = response.translated_content;
+            translations = {
+              [this.autoTranslate.agentLanguage]: this.message,
+            };
+          } catch {
+            useAlert(this.$t('CONVERSATION.REPLYBOX.TRANSLATE_FAILED'));
+            return;
+          }
+        }
         const isOnWhatsApp =
           this.isATwilioWhatsAppChannel ||
           this.isAWhatsAppCloudChannel ||
@@ -933,14 +996,18 @@ export default {
         const isOnTiktok = this.isATiktokChannel;
         if ((isOnWhatsApp || isOnInstagram || isOnTiktok) && !this.isPrivate) {
           this.sendMessageAsMultipleMessages(
-            this.message,
-            copilotAcceptedMessage
+            outgoingMessage,
+            copilotAcceptedMessage,
+            translations
           );
         } else {
-          const messagePayload = this.getMessagePayload(this.message);
+          const messagePayload = this.getMessagePayload(outgoingMessage);
+          if (translations) {
+            messagePayload.translations = translations;
+          }
           this.sendMessage(
             messagePayload,
-            this.message,
+            outgoingMessage,
             copilotAcceptedMessage
           );
         }
@@ -955,11 +1022,19 @@ export default {
         this.copilot.dismissNoReplyReason();
       }
     },
-    sendMessageAsMultipleMessages(message, copilotAcceptedMessage = null) {
+    sendMessageAsMultipleMessages(
+      message,
+      copilotAcceptedMessage = null,
+      translations = null
+    ) {
       const messages = this.getMultipleMessagesPayload(message);
       messages.forEach(messagePayload => {
+        const payload =
+          translations && messagePayload.message
+            ? { ...messagePayload, translations }
+            : messagePayload;
         this.sendMessage(
-          messagePayload,
+          payload,
           messagePayload.message || '',
           copilotAcceptedMessage
         );
@@ -1683,7 +1758,16 @@ export default {
         @select-content-template="openContentTemplateModal"
         @toggle-insert-article="toggleInsertArticle"
         @request-contact-info-template="openContactInfoTemplateModal"
-      />
+      >
+        <template #translate-target>
+          <TranslateTargetLanguageSelect
+            v-if="showTranslateTargetLanguage"
+            :model-value="translationTargetLanguage"
+            :languages="translationTargetLanguageOptions"
+            @update:model-value="onTranslateTargetLanguageChange"
+          />
+        </template>
+      </ReplyBottomPanel>
     </Transition>
 
     <WhatsappTemplates
