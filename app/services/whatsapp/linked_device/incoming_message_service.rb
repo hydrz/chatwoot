@@ -90,25 +90,29 @@ class Whatsapp::LinkedDevice::IncomingMessageService < Whatsapp::IncomingMessage
   end
 
   def fetch_media_base64_from_gateway
-    instance_name = inbox.channel&.provider_connection&.dig('gateway_instance')
-    if instance_name.blank?
-      log_ignored("missing base64 for #{message_type} message key=#{messages_data.first[:id]}")
-      return
-    end
+    instance_name = gateway_instance_name
+    return log_missing_base64 if instance_name.blank?
 
     response = Whatsapp::Gateway::Client.new.get_media_base64(instance_name, event_data_hash)
-    encoded = response['base64'].presence || response[:base64].presence
-    if encoded.blank?
-      log_ignored("missing base64 for #{message_type} message key=#{messages_data.first[:id]}")
-      return
-    end
-
-    {
-      base64: encoded,
-      mimetype: response['mimetype'].presence || response[:mimetype].presence
-    }
+    extract_gateway_media(response) || log_missing_base64
   rescue StandardError => e
     log_ignored("failed to download media for #{message_type} message key=#{messages_data.first[:id]}: #{e.message}")
+    nil
+  end
+
+  def gateway_instance_name
+    inbox.channel&.provider_connection&.dig('gateway_instance')
+  end
+
+  def extract_gateway_media(response)
+    encoded = response['base64'].presence || response[:base64].presence
+    return if encoded.blank?
+
+    { base64: encoded, mimetype: response['mimetype'].presence || response[:mimetype].presence }
+  end
+
+  def log_missing_base64
+    log_ignored("missing base64 for #{message_type} message key=#{messages_data.first[:id]}")
     nil
   end
 
