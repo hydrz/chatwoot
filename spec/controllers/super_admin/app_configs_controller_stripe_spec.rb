@@ -31,7 +31,7 @@ RSpec.describe SuperAdmin::AppConfigsController, type: :request do
     sign_in(super_admin, scope: :super_admin)
     post path, params: { app_config: { STRIPE_APP_AUTHORIZE_URL: 'https://example.com/authorize', STRIPE_APP_SECRET_KEY: 'pk_live_example' } }
     expect(response).to redirect_to(super_admin_app_config_path(config: 'stripe'))
-    expect(flash[:alert]).to include('HTTPS Stripe Marketplace URL', 'sk_test_ or sk_live_')
+    expect(flash[:alert]).to include('HTTPS Stripe Marketplace URL', 'sk_test_, sk_live_, rk_test_ or rk_live_')
     expect(InstallationConfig.find_by(name: 'STRIPE_APP_SECRET_KEY')&.value).to be_blank
     expect(InstallationConfig.find_by(name: 'STRIPE_APP_AUTHORIZE_URL')&.value).to be_blank
   end
