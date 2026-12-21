@@ -217,7 +217,14 @@ watch(filteredOptions, options => {
 
     <div
       v-if="isOpen"
-      class="absolute z-50 mt-1 w-72 max-w-[calc(100vw-1rem)] overflow-hidden rounded-lg border shadow-lg border-n-strong bg-n-solid-1"
+      class="sm:hidden fixed inset-0 z-40 bg-n-alpha-black1"
+      aria-hidden="true"
+      @click="closeDropdown()"
+    />
+
+    <div
+      v-if="isOpen"
+      class="absolute z-50 mt-1 w-72 max-w-[calc(100vw-1rem)] overflow-hidden rounded-lg border shadow-lg border-n-strong bg-n-solid-1 max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:top-auto max-sm:w-full max-sm:max-w-none max-sm:m-0 max-sm:mt-0 max-sm:rounded-t-2xl max-sm:rounded-b-none max-sm:border-x-0 max-sm:border-b-0"
       :class="alignStart ? 'ltr:left-0 rtl:right-0' : 'ltr:right-0 rtl:left-0'"
       @keydown="onKeydown"
     >
@@ -237,7 +244,7 @@ watch(filteredOptions, options => {
         />
       </div>
       <ul
-        class="py-1 mb-0 overflow-y-auto max-h-60"
+        class="py-1 mb-0 overflow-y-auto max-h-60 max-sm:max-h-[60vh]"
         role="listbox"
         :aria-label="ariaLabel"
       >
