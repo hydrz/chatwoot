@@ -40,7 +40,7 @@ class Api::V1::Accounts::Conversations::MessagesController < Api::V1::Accounts::
     return render_unsupported_language_error if unsupported_target_language?
 
     translated_content = translate_message
-    return render_translation_failed_error if translated_content.blank? && translation_provider != 'captain'
+    return render_translation_failed_error if translation_failed?(translated_content)
 
     persist_translation(translated_content) if translated_content.present?
 
@@ -58,8 +58,7 @@ class Api::V1::Accounts::Conversations::MessagesController < Api::V1::Accounts::
     return render_could_not_create_error(I18n.t('errors.messages.translation.target_language_blank')) if permitted_params[:target_language].blank?
     return render_unsupported_language_error if unsupported_target_language?
 
-    @message = build_draft_message(content)
-    translated_content = translate_message
+    translated_content = translate_draft_content(content)
     return render_could_not_create_error(I18n.t('errors.messages.translation.failed')) if translated_content.blank?
 
     render json: { translated_content: translated_content, source_language: nil }
@@ -143,6 +142,15 @@ class Api::V1::Accounts::Conversations::MessagesController < Api::V1::Accounts::
 
   def render_translation_failed_error
     render_could_not_create_error(I18n.t('errors.messages.translation.failed'))
+  end
+
+  def translation_failed?(translated_content)
+    translated_content.blank? && translation_provider != 'captain'
+  end
+
+  def translate_draft_content(content)
+    @message = build_draft_message(content)
+    translate_message
   end
 
   def persist_translation(translated_content)
