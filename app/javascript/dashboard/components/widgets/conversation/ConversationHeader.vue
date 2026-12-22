@@ -8,6 +8,7 @@ import InboxName from '../InboxName.vue';
 import UnverifiedVisitorBadge from 'dashboard/components-next/Conversation/UnverifiedVisitorBadge.vue';
 import MoreActions from './MoreActions.vue';
 import ConversationTranslateToggle from './ConversationTranslateToggle.vue';
+import TranslateTargetLanguageSelect from './TranslateTargetLanguageSelect.vue';
 import Avatar from 'next/avatar/Avatar.vue';
 import SLACardLabel from './components/SLACardLabel.vue';
 import ConversationCallButton from './ConversationCallButton.vue';
@@ -16,7 +17,9 @@ import { conversationListPageURL } from 'dashboard/helper/URLHelper';
 import { snoozedReopenTime } from 'dashboard/helper/snoozeHelpers';
 import { useInbox } from 'dashboard/composables/useInbox';
 import { useSessionVerification } from 'dashboard/composables/useSessionVerification';
+import { useTranslationTargetLanguage } from 'dashboard/composables/useTranslationTargetLanguage';
 import { useAlert } from 'dashboard/composables';
+import { translationTargetLanguages } from 'dashboard/helper/outgoingTranslation';
 import { useI18n } from 'vue-i18n';
 import { copyTextToClipboard } from 'shared/helpers/clipboard';
 
@@ -40,6 +43,14 @@ const { isAnEmailChannel } = useInbox();
 
 const currentChat = computed(() => store.getters.getSelectedChat);
 const accountId = computed(() => store.getters.getCurrentAccountId);
+const autoTranslate = computed(() => store.getters.getAutoTranslate);
+const conversationId = computed(() => currentChat.value?.id);
+const { targetLanguage, setTargetLanguage } =
+  useTranslationTargetLanguage(conversationId);
+const showTranslateTargetLanguage = computed(
+  () =>
+    autoTranslate.value?.enabled && !autoTranslate.value?.disabledInConversation
+);
 
 const backButtonUrl = computed(() => {
   const {
@@ -180,6 +191,13 @@ const copyConversationId = async () => {
       />
       <ConversationCallButton :inbox="inbox" :chat="currentChat" />
       <ConversationTranslateToggle />
+      <div v-if="showTranslateTargetLanguage" class="min-w-0">
+        <TranslateTargetLanguageSelect
+          :model-value="targetLanguage"
+          :languages="translationTargetLanguages"
+          @update:model-value="setTargetLanguage"
+        />
+      </div>
       <MoreActions :conversation-id="currentChat.id" />
     </div>
   </div>

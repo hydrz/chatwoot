@@ -27,6 +27,7 @@ const searchQuery = ref('');
 const highlightedIndex = ref(0);
 const searchInput = ref(null);
 const triggerRef = ref(null);
+const listRef = ref(null);
 const alignStart = ref(false);
 
 const toBCP47 = value => (value ? String(value).replace(/_/g, '-') : '');
@@ -140,8 +141,17 @@ const openDropdown = () => {
   updatePanelAlignment();
   isOpen.value = true;
   searchQuery.value = '';
-  highlightedIndex.value = 0;
-  nextTick(() => searchInput.value?.focus());
+  const selectedIndex = languageOptions.value.findIndex(
+    option => option.value === props.modelValue
+  );
+  highlightedIndex.value = selectedIndex >= 0 ? selectedIndex : 0;
+  nextTick(() => {
+    searchInput.value?.focus();
+    const optionElement = listRef.value?.querySelectorAll(
+      '[data-language-option]'
+    )[highlightedIndex.value];
+    optionElement?.scrollIntoView?.({ block: 'center' });
+  });
 };
 
 const toggleDropdown = () => {
@@ -244,6 +254,7 @@ watch(filteredOptions, options => {
         />
       </div>
       <ul
+        ref="listRef"
         class="py-1 mb-0 overflow-y-auto max-h-60 max-sm:max-h-[60vh]"
         role="listbox"
         :aria-label="ariaLabel"

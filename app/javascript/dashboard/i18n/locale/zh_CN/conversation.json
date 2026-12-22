@@ -197,12 +197,12 @@
       "WHATSAPP_CALL_PERMISSION_REQUESTED": "已向联系人发送通话权限请求，请等待对方接受后重试。",
       "WHATSAPP_CALL_PERMISSION_PENDING": "通话权限请求最近已发送，请等待联系人接受后重试。",
       "AUTO_TRANSLATE": {
-        "LABEL": "自动翻译",
-        "TURN_OFF": "关闭自动翻译",
-        "TURN_ON": "开启自动翻译",
-        "TURNED_OFF": "已为此会话关闭自动翻译",
-        "TURNED_ON": "已为此会话开启自动翻译",
-        "UPDATE_FAILED": "自动翻译设置修改失败，请重试。"
+        "LABEL": "翻译",
+        "TURN_OFF": "关闭翻译",
+        "TURN_ON": "开启翻译",
+        "TURNED_OFF": "已为此会话关闭翻译",
+        "TURNED_ON": "已为此会话开启翻译",
+        "UPDATE_FAILED": "翻译设置修改失败，请重试。"
       },
       "SLA_STATUS": {
         "FRT": "第一响应时间 {status}",
