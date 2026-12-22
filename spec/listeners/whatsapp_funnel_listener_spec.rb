@@ -30,11 +30,11 @@ RSpec.describe WhatsappFunnelListener do
       )
 
       with_modified_env(env_vars) do
-        expect do
-          listener.message_created(build_event(message))
-        end.to have_enqueued_job(Whatsapp::Funnel::OrchestrateJob).with(message.id)
-               .and have_enqueued_job(Whatsapp::Funnel::HandoffJob).with(message.id)
+        listener.message_created(build_event(message))
       end
+
+      expect(Whatsapp::Funnel::OrchestrateJob).to have_been_enqueued.with(message.id)
+      expect(Whatsapp::Funnel::HandoffJob).to have_been_enqueued.with(message.id)
     end
 
     it 'does not enqueue jobs for a non-target inbox' do
