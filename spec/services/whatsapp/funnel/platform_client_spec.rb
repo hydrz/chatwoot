@@ -93,12 +93,16 @@ RSpec.describe Whatsapp::Funnel::PlatformClient do
       stub_request(:post, "#{base_url}/api/v1/whatsapp-funnel/steps")
         .to_return(status: 502, body: 'Bad Gateway')
 
-      expect do
+      error = nil
+      begin
         client.record_step(chatwoot_conversation_id: 42, step: 'pdf_sent', payload: {})
-      end.to raise_error(Whatsapp::Funnel::PlatformError) do |error|
-        expect(error.status).to eq(502)
-        expect(error.body).to eq('Bad Gateway')
+      rescue Whatsapp::Funnel::PlatformError => e
+        error = e
       end
+
+      expect(error).to be_a(Whatsapp::Funnel::PlatformError)
+      expect(error.status).to eq(502)
+      expect(error.body).to eq('Bad Gateway')
     end
 
     it 'raises PlatformError on network timeouts' do

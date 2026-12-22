@@ -33,7 +33,7 @@ RSpec.describe WhatsappFunnelListener do
         expect do
           listener.message_created(build_event(message))
         end.to have_enqueued_job(Whatsapp::Funnel::OrchestrateJob).with(message.id)
-          .and have_enqueued_job(Whatsapp::Funnel::HandoffJob).with(message.id)
+               .and have_enqueued_job(Whatsapp::Funnel::HandoffJob).with(message.id)
       end
     end
 

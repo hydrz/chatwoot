@@ -39,14 +39,19 @@ module Whatsapp::Funnel::HandoffRules
   def match(text)
     return if text.blank?
 
-    normalized = text.to_s.downcase
+    tier_c_match(text.to_s.downcase) || large_order_match(text.to_s)
+  end
+
+  def tier_c_match(normalized)
     matched_substance = TIER_C_SUBSTANCES.find { |substance| normalized.include?(substance) }
     return "tier_c:#{matched_substance}" if matched_substance
 
     matched_acronym = TIER_C_ACRONYMS.find { |_name, pattern| normalized.match?(pattern) }
-    return "tier_c:#{matched_acronym.first}" if matched_acronym
+    "tier_c:#{matched_acronym.first}" if matched_acronym
+  end
 
-    matched_rule = LARGE_ORDER_RULES.find { |_name, pattern| text.to_s.match?(pattern) }
+  def large_order_match(text)
+    matched_rule = LARGE_ORDER_RULES.find { |_name, pattern| text.match?(pattern) }
     matched_rule&.first
   end
 end
