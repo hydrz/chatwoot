@@ -69,9 +69,16 @@ const optionRows = wrapper => wrapper.findAll('[data-language-option]');
 
 const optionTitles = wrapper => optionRows(wrapper).map(row => row.text());
 
+const scrollIntoView = vi.fn();
+
+beforeEach(() => {
+  Element.prototype.scrollIntoView = scrollIntoView;
+});
+
 afterEach(() => {
   config.global.plugins = originalPlugins;
   document.body.innerHTML = '';
+  scrollIntoView.mockReset();
 });
 
 describe('TranslateTargetLanguageSelect', () => {
@@ -123,6 +130,20 @@ describe('TranslateTargetLanguageSelect', () => {
     wrapper.unmount();
   });
 
+  it('highlights the selected language and scrolls it into view when opened', async () => {
+    const wrapper = mountSelect({
+      locale: 'en',
+      props: { modelValue: 'ja' },
+    });
+    await openSelect(wrapper);
+
+    const rows = optionRows(wrapper);
+    expect(rows[2].classes()).toContain('bg-n-alpha-2');
+    expect(rows[0].classes()).not.toContain('bg-n-alpha-2');
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: 'center' });
+    wrapper.unmount();
+  });
+
   it('filters by autonym, English name, UI-language name and language code', async () => {
     const wrapper = mountSelect({ locale: 'zh_CN' });
     await openSelect(wrapper);
@@ -167,11 +188,11 @@ describe('TranslateTargetLanguageSelect', () => {
     await input.trigger('keydown', { key: 'ArrowDown' });
     await nextTick();
 
-    expect(optionRows(wrapper)[1].classes()).toContain('bg-n-alpha-2');
+    expect(optionRows(wrapper)[2].classes()).toContain('bg-n-alpha-2');
 
     await input.trigger('keydown', { key: 'Enter' });
 
-    expect(wrapper.emitted('update:modelValue')).toEqual([['zh']]);
+    expect(wrapper.emitted('update:modelValue')).toEqual([['ja']]);
     wrapper.unmount();
   });
 

@@ -5,7 +5,7 @@ import {
   getCurrentInstance,
   useTemplateRef,
 } from 'vue';
-import { mapGetters } from 'vuex';
+import { mapGetters, useStore } from 'vuex';
 import { useAlert } from 'dashboard/composables';
 import { useUISettings } from 'dashboard/composables/useUISettings';
 import { useTrack } from 'dashboard/composables';
@@ -23,7 +23,6 @@ import CopilotEditorSection from './CopilotEditorSection.vue';
 import MessageSignatureMissingAlert from './MessageSignatureMissingAlert.vue';
 import ReplyBoxBanner from './ReplyBoxBanner.vue';
 import QuotedEmailPreview from './QuotedEmailPreview.vue';
-import TranslateTargetLanguageSelect from './TranslateTargetLanguageSelect.vue';
 import { REPLY_EDITOR_MODES } from 'dashboard/components/widgets/WootWriter/constants';
 import WootMessageEditor from 'dashboard/components/widgets/WootWriter/Editor.vue';
 import AudioRecorder from 'dashboard/components/widgets/WootWriter/AudioRecorder.vue';
@@ -68,12 +67,8 @@ import { CONTENT_TYPES } from 'dashboard/components-next/message/constants';
 import { LOCAL_STORAGE_KEYS } from 'dashboard/constants/localStorage';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import { LocalStorage } from 'shared/helpers/localStorage';
-import {
-  getInitialTranslationTarget,
-  setStoredTranslationTarget,
-  shouldTranslateOutgoing,
-  translationTargetLanguages,
-} from 'dashboard/helper/outgoingTranslation';
+import { useTranslationTargetLanguage } from 'dashboard/composables/useTranslationTargetLanguage';
+import { shouldTranslateOutgoing } from 'dashboard/helper/outgoingTranslation';
 import { emitter } from 'shared/helpers/mitt';
 const EmojiIconPicker = defineAsyncComponent(
   () =>
@@ -100,7 +95,6 @@ export default {
     CopilotEditorSection,
     CopilotReplyBottomPanel,
     ConversationResolveAttributesModal,
-    TranslateTargetLanguageSelect,
   },
   mixins: [inboxMixin, fileUploadMixin],
   provide() {
@@ -121,6 +115,11 @@ export default {
 
     // Options API state and methods live on the instance proxy
     const { proxy } = getCurrentInstance();
+    const store = useStore();
+    const conversationId = computed(() => store.getters.getSelectedChat?.id);
+    const { targetLanguage: translationTargetLanguage } =
+      useTranslationTargetLanguage(conversationId);
+
     useKeyboardEvents({
       Escape: {
         action: e => {
@@ -188,6 +187,7 @@ export default {
       copilot,
       shortcutKey,
       macroExecution,
+      translationTargetLanguage,
     };
   },
   data() {
@@ -223,7 +223,6 @@ export default {
       hasRecordedAudio: false,
       copilotAcceptedMessages: {},
       isQuoteRemoved: false,
-      translationTargetLanguage: '',
     };
   },
   computed: {
@@ -238,12 +237,6 @@ export default {
       isFeatureEnabledonAccount: 'accounts/isFeatureEnabledonAccount',
       autoTranslate: 'getAutoTranslate',
     }),
-    showTranslateTargetLanguage() {
-      return !!this.autoTranslate?.enabled;
-    },
-    translationTargetLanguageOptions() {
-      return translationTargetLanguages;
-    },
     isMacrosEnabled() {
       return this.isFeatureEnabledonAccount(
         this.accountId,
@@ -590,18 +583,6 @@ export default {
     },
   },
   watch: {
-    autoTranslate: {
-      immediate: true,
-      handler() {
-        this.syncTranslationTargetLanguage();
-      },
-    },
-    accountId() {
-      this.syncTranslationTargetLanguage();
-    },
-    conversationId() {
-      this.syncTranslationTargetLanguage();
-    },
     currentChat(conversation, oldConversation) {
       if (oldConversation && oldConversation.id !== conversation.id) {
         // Only update email fields when switching to a completely different conversation (by ID)
@@ -942,17 +923,6 @@ export default {
     },
     hideContentTemplatesModal() {
       this.showContentTemplatesModal = false;
-    },
-    syncTranslationTargetLanguage() {
-      this.translationTargetLanguage = getInitialTranslationTarget({
-        accountId: this.accountId,
-        conversationId: this.conversationId,
-        language: this.autoTranslate?.language,
-      });
-    },
-    onTranslateTargetLanguageChange(language) {
-      this.translationTargetLanguage = language;
-      setStoredTranslationTarget(this.accountId, language, this.conversationId);
     },
     async confirmOnSendReply() {
       if (this.isReplyButtonDisabled) {
@@ -1552,16 +1522,7 @@ export default {
       @toggle-editor-size="toggleEditorSize"
       @toggle-copilot="copilot.toggleEditor"
       @execute-copilot-action="executeCopilotAction"
-    >
-      <template #translate-target>
-        <TranslateTargetLanguageSelect
-          v-if="showTranslateTargetLanguage"
-          :model-value="translationTargetLanguage"
-          :languages="translationTargetLanguageOptions"
-          @update:model-value="onTranslateTargetLanguageChange"
-        />
-      </template>
-    </ReplyTopPanel>
+    />
     <ArticleSearchPopover
       v-if="showArticleSearchPopover && connectedPortalSlug"
       :selected-portal-slug="connectedPortalSlug"

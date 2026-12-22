@@ -197,12 +197,12 @@
       "WHATSAPP_CALL_PERMISSION_REQUESTED": "Sent a call permission request to the contact. Try again once they accept.",
       "WHATSAPP_CALL_PERMISSION_PENDING": "Call permission request already sent recently. Try again once the contact accepts.",
       "AUTO_TRANSLATE": {
-        "LABEL": "Auto-translate",
-        "TURN_OFF": "Turn off auto-translate",
-        "TURN_ON": "Turn on auto-translate",
-        "TURNED_OFF": "Auto-translate is off for this conversation",
-        "TURNED_ON": "Auto-translate is on for this conversation",
-        "UPDATE_FAILED": "Could not change auto-translate for this conversation. Please try again."
+        "LABEL": "Translate",
+        "TURN_OFF": "Turn off translation",
+        "TURN_ON": "Turn on translation",
+        "TURNED_OFF": "Translation is off for this conversation",
+        "TURNED_ON": "Translation is on for this conversation",
+        "UPDATE_FAILED": "Could not change translation for this conversation. Please try again."
       },
       "SLA_STATUS": {
         "FRT": "FRT {status}",

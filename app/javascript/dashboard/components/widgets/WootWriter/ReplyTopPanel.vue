@@ -168,7 +168,6 @@ export default {
       </div>
     </div>
     <div class="flex items-center gap-2">
-      <slot name="translate-target" />
       <template v-if="captainTasksEnabled">
         <div class="relative">
           <NextButton
