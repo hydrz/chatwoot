@@ -198,7 +198,7 @@ const copyConversationId = async () => {
           @update:model-value="setTargetLanguage"
         />
       </div>
-      <MoreActions :conversation-id="currentChat.id" />
+      <MoreActions :conversation-id="currentChat.id" class="ms-auto" />
     </div>
   </div>
 </template>
