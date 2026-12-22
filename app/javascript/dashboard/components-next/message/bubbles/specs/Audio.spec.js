@@ -1,14 +1,14 @@
 import { defineComponent, ref } from 'vue';
 import { mount } from '@vue/test-utils';
 import { withFullI18n } from 'test-i18n';
-import Audio from '../Audio.vue';
+import AudioBubble from '../Audio.vue';
 import { provideMessageContext } from '../../provider.js';
 
 withFullI18n('zh_CN');
 
 const mountAudio = contentAttributes => {
   const TestHost = defineComponent({
-    components: { Audio },
+    components: { AudioBubble },
     setup() {
       provideMessageContext({
         attachments: ref([
@@ -22,7 +22,7 @@ const mountAudio = contentAttributes => {
         contentAttributes: ref(contentAttributes),
       });
     },
-    template: '<Audio />',
+    template: '<AudioBubble />',
   });
 
   return mount(TestHost, {
@@ -58,9 +58,7 @@ describe('Audio bubble transcription', () => {
     expect(pending.find('[data-transcription]').text()).toContain('转录中…');
 
     const processing = mountAudio({ transcription_status: 'processing' });
-    expect(processing.find('[data-transcription]').text()).toContain(
-      '转录中…'
-    );
+    expect(processing.find('[data-transcription]').text()).toContain('转录中…');
   });
 
   it('renders nothing when transcription failed or is unsupported', () => {

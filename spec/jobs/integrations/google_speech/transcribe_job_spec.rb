@@ -15,6 +15,7 @@ RSpec.describe Integrations::GoogleSpeech::TranscribeJob do
   let(:processor) { instance_double(Integrations::GoogleSpeech::ProcessorService, transcribe: true) }
 
   before do
+    allow(Integrations::GoogleTranslate::CredentialsValidator).to receive(:valid?).and_return(true)
     allow(Integrations::GoogleSpeech::ProcessorService).to receive(:new).with(hook: hook).and_return(processor)
   end
 

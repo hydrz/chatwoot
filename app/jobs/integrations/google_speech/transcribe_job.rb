@@ -2,7 +2,7 @@ class Integrations::GoogleSpeech::TranscribeJob < ApplicationJob
   queue_as :medium
 
   def self.applicable?(message)
-    message.incoming? && message.content.blank? && message.attachments.where(file_type: :audio).exists?
+    message.incoming? && message.content.blank? && message.attachments.exists?(file_type: :audio)
   end
 
   def self.already_transcribed?(message)
@@ -13,9 +13,7 @@ class Integrations::GoogleSpeech::TranscribeJob < ApplicationJob
   def perform(message_id, hook_id)
     message = Message.find_by(id: message_id)
     hook = Integrations::Hook.find_by(id: hook_id)
-    return if message.blank? || hook.blank? || hook.disabled?
-    return unless self.class.applicable?(message)
-    return if self.class.already_transcribed?(message)
+    return unless transcribable?(message, hook)
 
     transcribe(message, hook)
   rescue StandardError => e
@@ -24,6 +22,13 @@ class Integrations::GoogleSpeech::TranscribeJob < ApplicationJob
   end
 
   private
+
+  def transcribable?(message, hook)
+    return false if message.blank? || hook.blank? || hook.disabled?
+    return false unless self.class.applicable?(message)
+
+    !self.class.already_transcribed?(message)
+  end
 
   def transcribe(message, hook)
     attachment = message.attachments.find_by(file_type: :audio)

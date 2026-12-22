@@ -13,6 +13,7 @@ RSpec.describe Integrations::GoogleSpeech::ProcessorService do
   let(:processor) { described_class.new(hook: hook) }
 
   before do
+    allow(Integrations::GoogleTranslate::CredentialsValidator).to receive(:valid?).and_return(true)
     allow(Integrations::GoogleSpeech::Client).to receive(:build).and_return(client)
     allow(Integrations::CloudflareSpeech::Client).to receive(:new)
       .and_raise(Integrations::CloudflareSpeech::Client::NotConfigured)

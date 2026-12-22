@@ -8,7 +8,7 @@ class Integrations::CloudflareSpeech::Client
   MODEL = '@cf/openai/whisper-large-v3-turbo'.freeze
   REQUEST_TIMEOUT_SECONDS = 30
 
-  def initialize(account_id: ENV['CLOUDFLARE_ACCOUNT_ID'], api_token: ENV['CLOUDFLARE_API_TOKEN'])
+  def initialize(account_id: ENV.fetch('CLOUDFLARE_ACCOUNT_ID', nil), api_token: ENV.fetch('CLOUDFLARE_API_TOKEN', nil))
     @account_id = account_id.to_s.strip.presence
     @api_token = api_token.to_s.strip.presence
     raise NotConfigured, 'Cloudflare Speech is not configured' if @account_id.blank? || @api_token.blank?

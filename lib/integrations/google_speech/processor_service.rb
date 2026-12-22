@@ -122,16 +122,31 @@ class Integrations::GoogleSpeech::ProcessorService
     text = message.content_attributes['transcription'].to_s
     return if text.blank? || !auto_translate_google?(message.account)
 
+    target_language = translation_target_language(message)
+    return if target_language.blank?
+
+    translated = translate_text(text, target_language)
+    return if translated.blank?
+
+    store_translation(message, target_language, translated)
+  rescue StandardError => e
+    Rails.logger.error("Google Speech translation failed for message #{message.id}: #{e.class}: #{e.message}")
+  end
+
+  def translation_target_language(message)
     target_language = target_language_for(message.account)
     return if target_language.blank? || same_base_language?(source_language_for(message), target_language)
 
-    translated = Integrations::GoogleTranslate::ProcessorService.new(hook: hook).translate(text, target_language)
-    return if translated.blank?
+    target_language
+  end
 
+  def translate_text(text, target_language)
+    Integrations::GoogleTranslate::ProcessorService.new(hook: hook).translate(text, target_language)
+  end
+
+  def store_translation(message, target_language, translated)
     translations = message.translations.to_h.merge(target_language => translated)
     message.update!(translations: translations, translation_provider: GOOGLE_TRANSLATE)
-  rescue StandardError => e
-    Rails.logger.error("Google Speech translation failed for message #{message.id}: #{e.class}: #{e.message}")
   end
 
   def auto_translate_google?(account)
