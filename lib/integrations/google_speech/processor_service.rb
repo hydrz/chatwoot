@@ -9,15 +9,22 @@ class Integrations::GoogleSpeech::ProcessorService
   }.freeze
   DEFAULT_LANGUAGE = 'en-US'.freeze
   ALTERNATIVE_LANGUAGES = %w[en-US zh-CN es-ES].freeze
+  CLOUDFLARE = 'cloudflare'.freeze
+  GOOGLE = 'google'.freeze
   GOOGLE_TRANSLATE = 'google_translate'.freeze
 
   def transcribe(message, audio, content_type:)
-    format = AUDIO_FORMATS[normalize_content_type(content_type)]
-    return mark_unsupported(message) unless format
-
     mark_processing(message)
-    response = client.recognize(config: recognition_config(message, format), audio_content: audio)
-    persist_transcription(message, response)
+
+    result = transcribe_with_cloudflare(message, audio)
+    unless result
+      format = AUDIO_FORMATS[normalize_content_type(content_type)]
+      return mark_unsupported(message) unless format
+
+      result = transcribe_with_google(message, format, audio)
+    end
+
+    persist_transcription(message, result)
     translate_transcription(message)
   rescue StandardError => e
     log_failure(message, e)
@@ -25,6 +32,43 @@ class Integrations::GoogleSpeech::ProcessorService
   end
 
   private
+
+  def transcribe_with_cloudflare(message, audio)
+    response = Integrations::CloudflareSpeech::Client.new.recognize(
+      audio_content: audio,
+      language: cloudflare_language_hint(message)
+    )
+    text = response[:text].to_s.strip
+    return nil if text.blank?
+
+    {
+      provider: CLOUDFLARE,
+      text: text,
+      language: Integrations::GoogleTranslate::LanguageNormalizer.normalize(response[:language])
+    }
+  rescue Integrations::CloudflareSpeech::Client::NotConfigured
+    Rails.logger.info("Cloudflare Speech not configured for message #{message.id}; falling back to Google")
+    nil
+  rescue StandardError => e
+    Rails.logger.error("Cloudflare Speech transcription failed for message #{message.id}: #{e.class}: #{e.message}")
+    nil
+  end
+
+  def cloudflare_language_hint(message)
+    conversation_language = message.conversation.additional_attributes['conversation_language']
+    normalized = Integrations::GoogleTranslate::LanguageNormalizer.normalize(conversation_language)
+    normalized&.split('-')&.first
+  end
+
+  def transcribe_with_google(message, format, audio)
+    response = client.recognize(config: recognition_config(message, format), audio_content: audio)
+    results = Array(parsed_response(response)['results'])
+    {
+      provider: GOOGLE,
+      text: transcript_from(results),
+      language: detected_language(results)
+    }
+  end
 
   def recognition_config(message, format)
     language = primary_language(message)
@@ -47,13 +91,13 @@ class Integrations::GoogleSpeech::ProcessorService
     ALTERNATIVE_LANGUAGES.reject { |code| code.split('-').first == primary_base }.uniq
   end
 
-  def persist_transcription(message, response)
-    results = Array(parsed_response(response)['results'])
+  def persist_transcription(message, result)
     attributes = {
-      'transcription' => transcript_from(results),
-      'transcription_status' => 'completed'
+      'transcription' => result[:text],
+      'transcription_status' => 'completed',
+      'transcription_provider' => result[:provider]
     }
-    language = detected_language(results)
+    language = result[:language]
     attributes['transcription_language'] = language if language.present?
     message.update!(content_attributes: merged_attributes(message, attributes))
   end
