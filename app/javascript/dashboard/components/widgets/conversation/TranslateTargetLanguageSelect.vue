@@ -147,10 +147,9 @@ const openDropdown = () => {
   highlightedIndex.value = selectedIndex >= 0 ? selectedIndex : 0;
   nextTick(() => {
     searchInput.value?.focus();
-    const optionElement =
-      listRef.value?.querySelectorAll('[data-language-option]')[
-        highlightedIndex.value
-      ];
+    const optionElement = listRef.value?.querySelectorAll(
+      '[data-language-option]'
+    )[highlightedIndex.value];
     optionElement?.scrollIntoView?.({ block: 'center' });
   });
 };
