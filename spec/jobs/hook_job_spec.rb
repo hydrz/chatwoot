@@ -67,6 +67,20 @@ RSpec.describe HookJob do
       described_class.perform_now(hook, event_name, event_data)
     end
 
+    it 'enqueues speech transcription for an incoming audio message without content' do
+      allow(Integrations::GoogleTranslate::CredentialsValidator).to receive(:valid?).and_return(true)
+      hook = create(:integrations_hook, :google_translate, account: account)
+      message = create(:message, account: account, content: nil, message_type: :incoming)
+      message.attachments.create!(account: account, file_type: :audio,
+                                  file: { io: StringIO.new('ogg-bytes'), filename: 'voice.ogg', content_type: 'audio/ogg' })
+      allow(Integrations::GoogleTranslate::DetectLanguageService).to receive(:new).and_return(process_service)
+      expect(Integrations::GoogleSpeech::TranscribeJob).to receive(:perform_later).with(message.id, hook.id)
+
+      described_class.perform_now(hook, event_name, { message: message })
+
+      expect(message.reload.content_attributes['transcription_status']).to eq('pending')
+    end
+
     it "calls Integrations::Linear::AutoLinkService when it's a linear hook" do
       hook = create(:integrations_hook, :linear, account: account)
       allow(Integrations::Linear::AutoLinkService).to receive(:new).and_return(process_service)

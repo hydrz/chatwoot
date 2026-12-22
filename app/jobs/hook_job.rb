@@ -55,6 +55,15 @@ class HookJob < MutexApplicationJob
 
     message = event_data[:message]
     Integrations::GoogleTranslate::DetectLanguageService.new(hook: hook, message: message).perform
+    enqueue_speech_transcription(hook, message)
+  end
+
+  def enqueue_speech_transcription(hook, message)
+    return unless Integrations::GoogleSpeech::TranscribeJob.applicable?(message)
+    return if Integrations::GoogleSpeech::TranscribeJob.already_transcribed?(message)
+
+    message.update!(content_attributes: message.content_attributes.to_h.merge('transcription_status' => 'pending'))
+    Integrations::GoogleSpeech::TranscribeJob.perform_later(message.id, hook.id)
   end
 
   def process_linear_integration(hook, event_name, event_data)
