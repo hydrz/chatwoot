@@ -166,9 +166,12 @@ const { translationContent } = useTranslations(
   computed(() => props.contentAttributes),
   contactSide
 );
+const sourceContent = computed(
+  () => props.content || props.contentAttributes?.transcription || ''
+);
 const translationBandContent = computed(() => {
   const translation = translationContent.value;
-  if (!translation || translation === props.content) return null;
+  if (!translation || translation === sourceContent.value) return null;
   return translation;
 });
 const translationBandLabel = computed(() =>

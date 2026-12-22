@@ -52,6 +52,8 @@ const mountMessage = ({
   messageType = MESSAGE_TYPES.INCOMING,
   content = 'Hola',
   senderType = 'Contact',
+  contentAttributes = {},
+  attachments = [],
 } = {}) =>
   mount(Message, {
     props: {
@@ -59,7 +61,8 @@ const mountMessage = ({
       messageType,
       status: MESSAGE_STATUS.SENT,
       content,
-      contentAttributes: {},
+      contentAttributes,
+      attachments,
       conversationId: 10,
       createdAt: 1,
       currentUserId: 7,
@@ -75,6 +78,7 @@ const mountMessage = ({
         },
       },
       stubs: {
+        AudioChip: { template: '<div data-audio-chip />' },
         Avatar: true,
         CaptainGenerationDetails: true,
         ContextMenu: true,
@@ -168,6 +172,64 @@ describe('Message translation band', () => {
     translationState.content = 'Hola';
 
     const wrapper = mountMessage({ content: 'Hola' });
+
+    expect(wrapper.find('[data-translation-band]').exists()).toBe(false);
+    wrapper.unmount();
+  });
+
+  it('renders the transcription and its translation band for a voice message', () => {
+    translationState.content = 'Hello from the audio';
+
+    const wrapper = mountMessage({
+      content: null,
+      contentAttributes: {
+        transcription: 'Hola desde el audio',
+        transcriptionStatus: 'completed',
+      },
+      attachments: [
+        { id: 1, fileType: 'audio', dataUrl: '/audio.ogg', extension: 'ogg' },
+      ],
+    });
+
+    const bubble = wrapper.find('[data-bubble-name="audio"]');
+    expect(bubble.exists()).toBe(true);
+    expect(bubble.text()).toContain('Hola desde el audio');
+
+    const band = bubble.find('[data-translation-band]');
+    expect(band.exists()).toBe(true);
+    expect(band.text()).toContain('译文');
+    expect(band.text()).toContain('Hello from the audio');
+    wrapper.unmount();
+  });
+
+  it('hides the voice translation band when the translation matches the transcription', () => {
+    translationState.content = 'Hola desde el audio';
+
+    const wrapper = mountMessage({
+      content: null,
+      contentAttributes: {
+        transcription: 'Hola desde el audio',
+        transcriptionStatus: 'completed',
+      },
+      attachments: [
+        { id: 1, fileType: 'audio', dataUrl: '/audio.ogg', extension: 'ogg' },
+      ],
+    });
+
+    expect(wrapper.find('[data-translation-band]').exists()).toBe(false);
+    wrapper.unmount();
+  });
+
+  it('prefers message content over transcription when comparing translations', () => {
+    translationState.content = 'Hola';
+
+    const wrapper = mountMessage({
+      content: 'Hola',
+      contentAttributes: {
+        transcription: 'Different transcription',
+        transcriptionStatus: 'completed',
+      },
+    });
 
     expect(wrapper.find('[data-translation-band]').exists()).toBe(false);
     wrapper.unmount();
