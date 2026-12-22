@@ -101,12 +101,41 @@ describe('Message translation band', () => {
 
     const bubble = wrapper.find('[data-bubble-name="text"]');
     expect(bubble.text()).toContain('Hola');
-    expect(bubble.text()).not.toContain('Hello translated');
+    expect(bubble.text()).toContain('Hello translated');
 
-    const band = wrapper.find('[data-translation-band]');
+    const band = bubble.find('[data-translation-band]');
     expect(band.exists()).toBe(true);
+    expect(band.classes()).toEqual(
+      expect.arrayContaining([
+        'mt-2.5',
+        'pt-2.5',
+        'border-t',
+        'border-n-alpha-black1',
+      ])
+    );
     expect(band.text()).toContain('译文');
     expect(band.text()).toContain('Hello translated');
+
+    const label = band.find('.shrink-0');
+    expect(label.classes()).toEqual(
+      expect.arrayContaining([
+        'text-xs',
+        'font-medium',
+        'text-n-slate-11',
+        'leading-5',
+      ])
+    );
+
+    const translatedContent = band.find('.prose');
+    expect(translatedContent.classes()).toEqual(
+      expect.arrayContaining(['min-w-0', 'text-sm'])
+    );
+    expect(translatedContent.classes()).not.toContain('!text-xs');
+    expect(translatedContent.classes()).not.toContain('!text-n-slate-11');
+
+    expect(bubble.html().indexOf('data-translation-band')).toBeLessThan(
+      bubble.html().indexOf('message-meta-stub')
+    );
     wrapper.unmount();
   });
 
@@ -119,11 +148,12 @@ describe('Message translation band', () => {
       content: 'Bonjour envoyé',
     });
 
-    const band = wrapper.find('[data-translation-band]');
+    const bubble = wrapper.find('[data-bubble-name="text"]');
+    const band = bubble.find('[data-translation-band]');
     expect(band.exists()).toBe(true);
     expect(band.text()).toContain('原文');
     expect(band.text()).toContain('Hello original');
-    expect(wrapper.text()).toContain('Bonjour envoyé');
+    expect(bubble.text()).toContain('Bonjour envoyé');
     wrapper.unmount();
   });
 

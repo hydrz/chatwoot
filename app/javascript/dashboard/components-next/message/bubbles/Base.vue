@@ -4,6 +4,7 @@ import { computed } from 'vue';
 import MessageMeta from '../MessageMeta.vue';
 import CaptainGenerationDetails from '../CaptainGenerationDetails.vue';
 import TranslationToggle from '../TranslationToggle.vue';
+import FormattedContent from './Text/FormattedContent.vue';
 
 import { emitter } from 'shared/helpers/mitt';
 import { useMessageContext } from '../provider.js';
@@ -24,6 +25,8 @@ const {
   shouldGroupWithNext,
   id,
   isCaptainMessage,
+  translationBandContent,
+  translationBandLabel,
 } = useMessageContext();
 const { t } = useI18n();
 
@@ -133,6 +136,21 @@ const replyToPreview = computed(() => {
       />
     </div>
     <slot />
+    <div
+      v-if="translationBandContent"
+      data-translation-band
+      class="mt-2.5 pt-2.5 border-t border-n-alpha-black1"
+    >
+      <div class="flex items-start gap-2">
+        <span class="shrink-0 text-xs font-medium text-n-slate-11 leading-5">
+          {{ translationBandLabel }}
+        </span>
+        <FormattedContent
+          :content="translationBandContent"
+          class="min-w-0 text-sm"
+        />
+      </div>
+    </div>
     <template v-if="shouldShowMeta">
       <CaptainGenerationDetails
         v-if="isCaptainMessage"

@@ -51,7 +51,6 @@ import ForwardedEmailBanner from './forward/ForwardedEmailBanner.vue';
 import ContextMenu from 'dashboard/modules/conversations/components/MessageContextMenu.vue';
 import { useBranding } from 'shared/composables/useBranding';
 import { useTranslations } from 'dashboard/composables/useTranslations';
-import FormattedContent from './bubbles/Text/FormattedContent.vue';
 
 /**
  * @typedef {Object} Attachment
@@ -594,6 +593,8 @@ provideMessageContext({
   orientation,
   isBotOrAgentMessage,
   shouldGroupWithNext,
+  translationBandContent,
+  translationBandLabel,
 });
 </script>
 
@@ -660,21 +661,6 @@ provideMessageContext({
           />
           <ForwardedEmailBanner v-if="isForwardedEmail" />
           <Component :is="componentToRender" />
-          <div
-            v-if="translationBandContent"
-            data-translation-band
-            class="w-full min-w-0 mt-2 pt-2 border-t border-n-weak"
-          >
-            <div
-              class="mb-1 text-xs font-medium text-n-slate-11 ltr:text-left rtl:text-right"
-            >
-              {{ translationBandLabel }}
-            </div>
-            <FormattedContent
-              :content="translationBandContent"
-              class="!text-xs !text-n-slate-11"
-            />
-          </div>
         </div>
       </div>
       <MessageError

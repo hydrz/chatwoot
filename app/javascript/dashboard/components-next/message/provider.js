@@ -114,6 +114,8 @@ const MessageControl = Symbol('MessageControl');
  * @property {import('vue').ComputedRef<boolean>} isBotOrAgentMessage - Does the message belong to the current user
  * @property {import('vue').ComputedRef<boolean>} isPrivate - Proxy computed value for private
  * @property {import('vue').ComputedRef<boolean>} shouldGroupWithNext - Should group with the next message or not, it is different from groupWithNext, this has a bypass for a failed message
+ * @property {import('vue').ComputedRef<string|null>} translationBandContent - Translation text shown inside the message bubble when it differs from the original
+ * @property {import('vue').ComputedRef<string>} translationBandLabel - Label identifying the text shown in translationBandContent
  */
 
 /**
